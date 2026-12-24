@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小小天文館：神祕的天空｜五上自然第三單元</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #060a18;
+      --bg-mid: #0f1733;
+      --accent-gold: #fbbf24;
+      --accent-purple: #a78bfa;
+      --accent-cyan: #38bdf8;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background: radial-gradient(ellipse at top, #131e44 0%, #070b1a 65%, #040711 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 背景微閃星點 */
+    #bg-stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* 玻璃擬態卡片 */
+    .glass-card {
+      background: rgba(15, 23, 51, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-card-light {
+      background: rgba(30, 41, 78, 0.65);
+      border: 1px solid rgba(167, 139, 250, 0.28);
+    }
+
+    /* 分頁按鈕隱藏捲軸 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 3D 翻翻卡效果 */
+    .flip-card {
+      perspective: 1000px;
+      cursor: pointer;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 1.15rem;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 自訂滑桿樣式 */
+    input[type="range"] {
+      accent-color: #fbbf24;
+    }
+
+    /* 朗讀中脈衝動畫 */
+    @keyframes pulseSpeak {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.6); }
+      50% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); }
+    }
+    .speaking-btn {
+      animation: pulseSpeak 1.4s infinite;
+      border-color: #fbbf24 !important;
+      background-color: rgba(251, 191, 36, 0.22) !important;
+      color: #fde68a !important;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="relative selection:bg-amber-400/30 selection:text-amber-200">
+  <!-- 背景微閃星點畫布 -->
+  <canvas id="bg-stars"></canvas>
+
+  <!-- 主容器 -->
+  <div class="relative z-10 flex flex-col min-h-screen">
+    <!-- 頂部固定導覽列 -->
+    <header class="sticky top-0 z-40 bg-[#080d20]/90 backdrop-blur-md border-b border-indigo-400/20">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- 標題 -->
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-purple-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+              <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.9"/>
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-base sm:text-xl font-black tracking-wide bg-gradient-to-r from-amber-300 via-yellow-100 to-purple-300 bg-clip-text text-transparent">
+                小小天文館：神祕的天空
+              </h1>
+              <p class="text-[11px] sm:text-xs text-indigo-200/80">康軒五上自然・第三單元互動學習網</p>
+            </div>
+          </div>
+
+          <!-- 全站語音朗讀控制列 -->
+          <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-900/80 border border-indigo-400/30 rounded-xl px-2.5 py-1.5 text-xs">
+            <span class="text-amber-300 font-bold hidden sm:inline">🔊 語速</span>
+            <button onclick="setSpeechRate(0.75)" id="rate-075" class="rate-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-700/60 text-slate-200 transition">0.75x</button>
+            <button onclick="setSpeechRate(1.0)" id="rate-100" class="rate-btn px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold transition">1.0x</button>
+            <button onclick="setSpeechRate(1.25)" id="rate-125" class="rate-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-700/60 text-slate-200 transition">1.25x</button>
+            <button onclick="stopSpeech()" class="ml-1 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 border border-rose-400/40 font-semibold transition" title="停止朗讀">
+              ⏹ 停止
+            </button>
+          </div>
+        </div>
+
+        <!-- 五大主分頁導覽 -->
+        <nav class="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1" aria-label="主分頁">
+          <button onclick="switchTab('tab-guide')" id="btn-tab-guide" class="main-tab shrink-0 px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-amber-400 text-slate-950 shadow-md shadow-amber-400/20">
+            🗺️ 星空導覽
+          </button>
+          <button onclick="switchTab('tab-sun')" id="btn-tab-sun" class="main-tab shrink-0 px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-slate-800/80 text-indigo-100 hover:bg-indigo-800/70 border border-indigo-400/20">
+            ☀️ 太陽與四季
+          </button>
+          <button onclick="switchTab('tab-solar')" id="btn-tab-solar" class="main-tab shrink-0 px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-slate-800/80 text-indigo-100 hover:bg-indigo-800/70 border border-indigo-400/20">
+            🪐 太陽系家族
+          </button>
+          <button onclick="switchTab('tab-stars')" id="btn-tab-stars" class="main-tab shrink-0 px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-slate-800/80 text-indigo-100 hover:bg-indigo-800/70 border border-indigo-400/20">
+            ✨ 四季星空與充電站
+          </button>
+          <button onclick="switchTab('tab-quiz')" id="btn-tab-quiz" class="main-tab shrink-0 px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-slate-800/80 text-indigo-100 hover:bg-indigo-800/70 border border-indigo-400/20">
+            🏆 隨堂挑戰
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- 內容區 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+      <!-- ========================================================= -->
+      <!-- 分頁 1：星空導覽（單元概念圖）                              -->
+      <!-- ========================================================= -->
+      <section id="tab-guide" class="tab-panel space-y-6">
+        <div class="glass-card rounded-2xl p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-purple-500/25 text-purple-200 border border-purple-400/30 mb-2">單元概念圖</span>
+              <h2 class="text-xl sm:text-2xl font-black text-amber-300">歡迎來到小小天文館！探索《神祕的天空》</h2>
+              <p class="text-sm text-indigo-100/85 mt-1">點擊下方任一大主題卡片，就可以直接進入互動實驗室開始探索喔！</p>
+            </div>
+            <button onclick="speakText('歡迎來到小小天文館，神祕的天空單元共有三大活動。第一，太陽的位置和四季有關嗎？我們會探索太陽方位、高度角與四季變化。第二，太陽系有哪些成員？認識發光發熱的太陽、八大行星與衛星月球。第三，四季的星空有什麼不一樣？學習辨識四季代表星座、大三角與北方幾乎不動的北極星。', this)" class="px-3.5 py-2 rounded-xl bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs sm:text-sm font-bold text-amber-200 transition">
+              🔊 朗讀單元導覽
+            </button>
+          </div>
+
+          <!-- 互動式心智圖架構 -->
+          <div class="mt-6 flex flex-col items-center">
+            <!-- 核心節點 -->
+            <div class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-purple-500 text-slate-950 font-black text-lg sm:text-xl shadow-lg shadow-amber-500/20 flex items-center gap-2">
+              🌌 第三單元：神祕的天空
+            </div>
+
+            <!-- 連接線（桌面顯示） -->
+            <div class="hidden md:flex justify-center w-full max-w-4xl h-8 relative">
+              <div class="w-0.5 h-4 bg-indigo-400/50 absolute top-0 left-1/2 -translate-x-1/2"></div>
+              <div class="w-2/3 h-0.5 bg-indigo-400/50 absolute top-4 left-1/6"></div>
+              <div class="w-0.5 h-4 bg-indigo-400/50 absolute top-4 left-[16.6%]"></div>
+              <div class="w-0.5 h-4 bg-indigo-400/50 absolute top-4 left-1/2 -translate-x-1/2"></div>
+              <div class="w-0.5 h-4 bg-indigo-400/50 absolute top-4 right-[16.6%]"></div>
+            </div>
+
+            <!-- 三大活動分支卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 w-full mt-4 md:mt-0">
+              <!-- 活動 1 -->
+              <div onclick="switchTab('tab-sun')" class="group cursor-pointer glass-card-light rounded-2xl p-5 hover:border-amber-400/80 hover:-translate-y-1 transition duration-200 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">活動 1</span>
+                    <span class="text-2xl">☀️</span>
+                  </div>
+                  <h3 class="text-lg font-bold text-white group-hover:text-amber-300 transition">太陽的位置和四季有關嗎</h3>
+                  <ul class="mt-3 space-y-2 text-sm text-indigo-100/90">
+                    <li class="flex items-start gap-2"><span class="text-amber-400">✦</span><span>不同天太陽的<strong>方位</strong>與<strong>高度角</strong>會改變。</span></li>
+                    <li class="flex items-start gap-2"><span class="text-amber-400">✦</span><span><strong>春分 → 夏至</strong>：中午高度角漸大，白晝漸長。</span></li>
+                    <li class="flex items-start gap-2"><span class="text-amber-400">✦</span><span><strong>夏至 → 冬至</strong>：中午高度角漸小，白晝漸短。</span></li>
+                  </ul>
+                </div>
+                <div class="mt-4 pt-3 border-t border-indigo-400/20 text-xs font-bold text-amber-300 flex items-center justify-between">
+                  <span>前往天球模擬實驗室</span>
+                  <span class="group-hover:translate-x-1 transition">→</span>
+                </div>
+              </div>
+
+              <!-- 活動 2 -->
+              <div onclick="switchTab('tab-solar')" class="group cursor-pointer glass-card-light rounded-2xl p-5 hover:border-cyan-400/80 hover:-translate-y-1 transition duration-200 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-400/20 text-cyan-300 border border-cyan-400/40">活動 2</span>
+                    <span class="text-2xl">🪐</span>
+                  </div>
+                  <h3 class="text-lg font-bold text-white group-hover:text-cyan-300 transition">太陽系有哪些成員</h3>
+                  <ul class="mt-3 space-y-2 text-sm text-indigo-100/90">
+                    <li class="flex items-start gap-2"><span class="text-cyan-400">✦</span><span><strong>太陽</strong>是會自己發光發熱的<strong>恆星</strong>。</span></li>
+                    <li class="flex items-start gap-2"><span class="text-cyan-400">✦</span><span><strong>八大行星</strong>由近到遠：水、金、地、火、木、土、天、海。</span></li>
+                    <li class="flex items-start gap-2"><span class="text-cyan-400">✦</span><span><strong>月球</strong>繞著地球運行，是地球的<strong>衛星</strong>。</span></li>
+                  </ul>
+                </div>
+                <div class="mt-4 pt-3 border-t border-indigo-400/20 text-xs font-bold text-cyan-300 flex items-center justify-between">
+                  <span>前往太陽系動態探索</span>
+                  <span class="group-hover:translate-x-1 transition">→</span>
+                </div>
+              </div>
+
+              <!-- 活動 3 -->
+              <div onclick="switchTab('tab-stars')" class="group cursor-pointer glass-card-light rounded-2xl p-5 hover:border-purple-400/80 hover:-translate-y-1 transition duration-200 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-400/20 text-purple-300 border border-purple-400/40">活動 3</span>
+                    <span class="text-2xl">✨</span>
+                  </div>
+                  <h3 class="text-lg font-bold text-white group-hover:text-purple-300 transition">四季的星空有什麼不一樣</h3>
+                  <ul class="mt-3 space-y-2 text-sm text-indigo-100/90">
+                    <li class="flex items-start gap-2"><span class="text-purple-400">✦</span><span>古人用<strong>假想線條</strong>把星星連成不同<strong>星座</strong>。</span></li>
+                    <li class="flex items-start gap-2"><span class="text-purple-400">✦</span><span><strong>北極星</strong>在北方幾乎固定不動，可辨識方向。</span></li>
+                    <li class="flex items-start gap-2"><span class="text-purple-400">✦</span><span>認識<strong>四季代表星座</strong>、大三角與天文充電站。</span></li>
+                  </ul>
+                </div>
+                <div class="mt-4 pt-3 border-t border-indigo-400/20 text-xs font-bold text-purple-300 flex items-center justify-between">
+                  <span>前往星象儀與神話劇場</span>
+                  <span class="group-hover:translate-x-1 transition">→</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部快速前往挑戰 -->
+          <div class="mt-6 p-4 rounded-xl bg-gradient-to-r from-indigo-900/70 to-purple-900/60 border border-indigo-400/30 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">🏆</span>
+              <div>
+                <p class="font-bold text-amber-200 text-sm sm:text-base">學完重點了嗎？來試試考前易錯翻翻卡與隨堂測驗！</p>
+                <p class="text-xs text-indigo-200/80">可自由選擇練習範圍與題數，答錯還能一鍵重練。</p>
+              </div>
+            </div>
+            <button onclick="switchTab('tab-quiz')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition shadow">
+              進入隨堂挑戰 →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 分頁 2：太陽與四季（活動 1）                                -->
+      <!-- ========================================================= -->
+      <section id="tab-sun" class="tab-panel hidden space-y-6">
+        <!-- 互動元件 A：天球軌跡與高度角模擬器 -->
+        <div class="glass-card rounded-2xl p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">互動實驗室 A</span>
+              <h2 class="text-lg sm:text-xl font-black text-white mt-1">☀️ 天球軌跡與太陽高度角模擬器</h2>
+            </div>
+            <button onclick="speakCurrentSeason()" class="px-3 py-1.5 rounded-xl bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200 transition">
+              🔊 朗讀本節氣重點
+            </button>
+          </div>
+
+          <!-- 四季節氣切換按鈕 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+            <button onclick="setSeason('summer')" id="season-summer" class="season-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-amber-400 text-slate-950 border-amber-300">
+              ☀️ 夏至 (6/21)<br><span class="text-[11px] font-normal opacity-80">直射北回歸線</span>
+            </button>
+            <button onclick="setSeason('spring')" id="season-spring" class="season-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-slate-800/80 text-indigo-100 border-indigo-400/25 hover:bg-indigo-800/60">
+              🌸 春分 (3/21)<br><span class="text-[11px] font-normal opacity-80">直射赤道</span>
+            </button>
+            <button onclick="setSeason('autumn')" id="season-autumn" class="season-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-slate-800/80 text-indigo-100 border-indigo-400/25 hover:bg-indigo-800/60">
+              🍁 秋分 (9/23)<br><span class="text-[11px] font-normal opacity-80">直射赤道</span>
+            </button>
+            <button onclick="setSeason('winter')" id="season-winter" class="season-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-slate-800/80 text-indigo-100 border-indigo-400/25 hover:bg-indigo-800/60">
+              ❄️ 冬至 (12/22)<br><span class="text-[11px] font-normal opacity-80">直射南回歸線</span>
+            </button>
+          </div>
+
+          <!-- 雙畫布區：左天球、右標竿與量角器 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-slate-950/75 rounded-2xl border border-indigo-400/25 p-3">
+              <div class="flex items-center justify-between text-xs text-indigo-200 mb-2">
+                <span class="font-bold">🌐 天球運行軌跡（臺灣視角）</span>
+                <span id="sun-azimuth-badge" class="px-2 py-0.5 rounded bg-indigo-800/70 text-amber-200 font-semibold">方位：正南</span>
+              </div>
+              <div class="w-full h-64 sm:h-72 relative">
+                <canvas id="canvas-dome"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-slate-950/75 rounded-2xl border border-indigo-400/25 p-3">
+              <div class="flex items-center justify-between text-xs text-indigo-200 mb-2">
+                <span class="font-bold">📐 標竿影子與量角器實驗</span>
+                <span id="sun-alt-badge" class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 font-bold">高度角：88°</span>
+              </div>
+              <div class="w-full h-64 sm:h-72 relative">
+                <canvas id="canvas-shadow"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 時間滑桿與自動播放 -->
+          <div class="mt-4 p-4 rounded-xl bg-slate-900/80 border border-indigo-400/25 flex flex-col sm:flex-row items-center gap-4">
+            <button onclick="toggleSunPlay()" id="btn-sun-play" class="shrink-0 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition w-full sm:w-auto">
+              ▶ 自動播放一天
+            </button>
+            <div class="flex-1 w-full">
+              <div class="flex justify-between text-xs text-indigo-200 mb-1">
+                <span>日出</span>
+                <span id="sun-time-label" class="font-bold text-amber-300 text-sm">中午 12:00</span>
+                <span>日落</span>
+              </div>
+              <input type="range" id="sun-time-slider" min="5" max="19" step="0.1" value="12" class="w-full cursor-pointer" oninput="onSunSliderChange(this.value)" />
+            </div>
+          </div>
+
+          <!-- 即時觀察提示 -->
+          <div id="sun-observation-box" class="mt-3 p-3.5 rounded-xl bg-indigo-950/70 border border-amber-400/30 text-sm text-indigo-100 leading-relaxed">
+            <!-- JS 動態更新 -->
+          </div>
+        </div>
+
+        <!-- 四季代表日比較總表 + 二十四節氣重點 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 glass-card rounded-2xl p-5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-amber-300 text-base">📊 四季代表日比較總表</h3>
+              <button onclick="speakText('四季代表日比較：夏至日出在東偏北，日落在西偏北，中午高度角最大，影子最短，晝長夜短。春分和秋分日出在正東，日落在正西，高度角居中，晝夜等長。冬至日出在東偏南，日落在西偏南，中午高度角最小，影子最長，晝短夜長。', this)" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊 朗讀</button>
+            </div>
+            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-indigo-400/30 text-amber-200 bg-slate-900/60">
+                  <th class="p-2.5">節氣</th>
+                  <th class="p-2.5">日出方位</th>
+                  <th class="p-2.5">日落方位</th>
+                  <th class="p-2.5">中午高度角</th>
+                  <th class="p-2.5">晝夜長短</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-indigo-400/15 text-indigo-100">
+                <tr>
+                  <td class="p-2.5 font-bold text-amber-300">夏至</td>
+                  <td class="p-2.5">東偏北</td>
+                  <td class="p-2.5">西偏北</td>
+                  <td class="p-2.5 text-amber-300 font-bold">最大（影子最短）</td>
+                  <td class="p-2.5">晝長夜短</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5 font-bold text-emerald-300">春分／秋分</td>
+                  <td class="p-2.5">正東</td>
+                  <td class="p-2.5">正西</td>
+                  <td class="p-2.5">居中</td>
+                  <td class="p-2.5">晝夜等長</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5 font-bold text-sky-300">冬至</td>
+                  <td class="p-2.5">東偏南</td>
+                  <td class="p-2.5">西偏南</td>
+                  <td class="p-2.5 text-sky-300 font-bold">最小（影子最長）</td>
+                  <td class="p-2.5">晝短夜長</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-bold text-purple-300 text-base">📅 二十四節氣小知識</h3>
+                <button onclick="speakText('二十四節氣是古人根據太陽在天空中的位置與季節變化所制定，一年共有二十四個節氣，大約每十五天一個節氣。其中春分、夏至、秋分、冬至是最具代表性的四個節氣，能幫助農民掌握播種與收割的時機。', this)" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊 朗讀</button>
+              </div>
+              <p class="text-sm text-indigo-100/90 leading-relaxed">
+                古人觀察<strong>太陽位置與季節變化</strong>，將一年分為<strong>二十四節氣</strong>（約每 15 天一個節氣），用來指導農作與生活。
+              </p>
+              <div class="mt-3 p-3 rounded-xl bg-slate-900/70 border border-purple-400/25 text-xs text-indigo-200 space-y-1">
+                <p>• <strong>規律口訣</strong>：春分 → 夏至（高度角漸大）</p>
+                <p>• <strong>規律口訣</strong>：夏至 → 冬至（高度角漸小）</p>
+                <p>• <strong>影子規律</strong>：太陽方位與影子方位<strong>相反</strong>！</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 互動元件 B：四季日出方位小挑戰 -->
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">互動小挑戰 B</span>
+              <h3 class="text-lg font-bold text-white mt-1">🧭 四季日出與特徵配對</h3>
+            </div>
+            <button onclick="nextSunChallenge()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-700 text-xs font-bold text-indigo-100 border border-indigo-400/30 transition">
+              🔄 換一題
+            </button>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-indigo-400/25">
+            <p class="text-xs text-amber-300 font-bold mb-1">題目線索：</p>
+            <p id="sun-challenge-q" class="text-base sm:text-lg font-bold text-white mb-4"></p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button onclick="checkSunChallenge('夏至')" class="py-2.5 px-3 rounded-xl bg-indigo-900/70 hover:bg-amber-400 hover:text-slate-950 font-bold text-sm border border-indigo-400/30 transition">☀️ 夏至</button>
+              <button onclick="checkSunChallenge('春分或秋分')" class="py-2.5 px-3 rounded-xl bg-indigo-900/70 hover:bg-amber-400 hover:text-slate-950 font-bold text-sm border border-indigo-400/30 transition">🌸 春分／秋分</button>
+              <button onclick="checkSunChallenge('冬至')" class="py-2.5 px-3 rounded-xl bg-indigo-900/70 hover:bg-amber-400 hover:text-slate-950 font-bold text-sm border border-indigo-400/30 transition">❄️ 冬至</button>
+              <button onclick="checkSunChallenge('春分到夏至')" class="py-2.5 px-3 rounded-xl bg-indigo-900/70 hover:bg-amber-400 hover:text-slate-950 font-bold text-sm border border-indigo-400/30 transition">📈 春分→夏至</button>
+            </div>
+            <div id="sun-challenge-feedback" class="mt-3 text-sm hidden p-3 rounded-xl"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 分頁 3：太陽系家族（活動 2）                                -->
+      <!-- ========================================================= -->
+      <section id="tab-solar" class="tab-panel hidden space-y-6">
+        <!-- 互動元件 A：動態太陽系探索圖 -->
+        <div class="glass-card rounded-2xl p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">互動實驗室 A</span>
+              <h2 class="text-lg sm:text-xl font-black text-white mt-1">🪐 動態太陽系探索圖</h2>
+              <p class="text-xs text-indigo-200/80">點擊星系中的天體或下方按鈕，認識太陽、八大行星與月球！</p>
+            </div>
+            <button onclick="toggleSolarPlay()" id="btn-solar-play" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition">
+              ⏸ 暫停公轉
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <!-- 太陽系 Canvas -->
+            <div class="lg:col-span-3 bg-slate-950/80 rounded-2xl border border-indigo-400/25 p-2 flex flex-col">
+              <div class="w-full h-72 sm:h-80 relative">
+                <canvas id="canvas-solar"></canvas>
+              </div>
+              <!-- 快速點選列（方便平板與手機點擊） -->
+              <div id="solar-quick-btns" class="mt-2 flex flex-wrap gap-1.5 justify-center p-1"></div>
+            </div>
+
+            <!-- 天體知識卡 -->
+            <div id="solar-info-card" class="lg:col-span-2 glass-card-light rounded-2xl p-5 flex flex-col justify-between">
+              <!-- JS 動態渲染 -->
+            </div>
+          </div>
+
+          <!-- 恆星 vs 行星 vs 衛星 三欄對照卡 -->
+          <div class="mt-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-amber-300 text-base">🔍 恆星、行星、衛星比一比</h3>
+              <button onclick="speakText('太陽系成員分為三類。恆星例如太陽，會自己發光發熱。行星例如水星到海王星等八大行星，本身不會發光發熱，但會繞著恆星太陽運行。衛星例如月球，本身不會發光，會繞著行星地球運行。', this)" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊 朗讀</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-400/35">
+                <div class="flex items-center gap-2 font-black text-amber-300 text-base mb-1.5">☀️ 恆星（如：太陽）</div>
+                <p class="text-sm text-indigo-100/90">本身<strong>會自己發光、發熱</strong>的天體。太陽是太陽系的中心，提供地球光和熱。</p>
+              </div>
+              <div class="p-4 rounded-xl bg-cyan-500/10 border border-cyan-400/35">
+                <div class="flex items-center gap-2 font-black text-cyan-300 text-base mb-1.5">🪐 行星（八大行星）</div>
+                <p class="text-sm text-indigo-100/90">本身<strong>不會發光發熱</strong>，靠反射太陽光而發亮，會繞著<strong>恆星（太陽）</strong>運行。</p>
+              </div>
+              <div class="p-4 rounded-xl bg-purple-500/10 border border-purple-400/35">
+                <div class="flex items-center gap-2 font-black text-purple-300 text-base mb-1.5">🌕 衛星（如：月球）</div>
+                <p class="text-sm text-indigo-100/90">本身<strong>不會發光發熱</strong>，會繞著<strong>行星</strong>運行。月球就是地球唯一的天然衛星。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 互動元件 B：八大行星排排隊 -->
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">互動小挑戰 B</span>
+              <h3 class="text-lg font-bold text-white mt-1">🚀 八大行星排排隊（由近到遠）</h3>
+              <p class="text-xs text-indigo-200/80">請依照距離太陽「由近到遠」的順序，依序點擊下方行星填入軌道！</p>
+            </div>
+            <button onclick="initPlanetOrderGame()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-700 text-xs font-bold text-indigo-100 border border-indigo-400/30 transition">
+              🔄 重新洗牌
+            </button>
+          </div>
+
+          <!-- 軌道槽位 1~8 -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-4">
+            <div class="shrink-0 w-12 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-black text-xs flex flex-col items-center justify-center shadow">
+              <span>☀️</span><span>太陽</span>
+            </div>
+            <div id="planet-slots" class="flex gap-2 flex-1 min-w-[540px]"></div>
+          </div>
+
+          <!-- 待選行星按鈕 -->
+          <div id="planet-pool" class="flex flex-wrap gap-2 justify-center"></div>
+
+          <!-- 結果訊息 -->
+          <div id="planet-order-msg" class="mt-4 hidden p-3.5 rounded-xl text-sm font-bold text-center"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 分頁 4：四季星空與天文充電站（活動 3＋充電站）              -->
+      <!-- ========================================================= -->
+      <section id="tab-stars" class="tab-panel hidden space-y-5">
+        <!-- 子分頁切換 -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchStarSubTab('sub-skymap')" id="btn-sub-skymap" class="star-sub-btn px-4 py-2 rounded-xl text-sm font-bold bg-purple-500 text-white shadow transition">
+            🔭 四季星象儀
+          </button>
+          <button onclick="switchStarSubTab('sub-polaris')" id="btn-sub-polaris" class="star-sub-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-800/80 text-indigo-100 border border-indigo-400/25 hover:bg-indigo-800/60 transition">
+            🧭 北極星與星軌動畫
+          </button>
+          <button onclick="switchStarSubTab('sub-station')" id="btn-sub-station" class="star-sub-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-800/80 text-indigo-100 border border-indigo-400/25 hover:bg-indigo-800/60 transition">
+            ⚡ 天文充電站與神話劇場
+          </button>
+        </div>
+
+        <!-- 子分頁 1：四季星象儀 -->
+        <div id="sub-skymap" class="star-sub-panel glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black text-white">🔭 四季星象儀（晚間 9 時星空）</h2>
+              <p class="text-xs text-indigo-200/80">切換季節並點擊星圖上的亮星，探索四季大三角與代表星座！</p>
+            </div>
+            <button onclick="speakCurrentSkySeason()" class="px-3 py-1.5 rounded-xl bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">
+              🔊 朗讀本季星空
+            </button>
+          </div>
+
+          <!-- 季節按鈕與開關 -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <button onclick="setSkySeason('spring')" id="sky-spring" class="sky-season-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-slate-950 transition">🌸 春季 (4/10)</button>
+              <button onclick="setSkySeason('summer')" id="sky-summer" class="sky-season-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">☀️ 夏季 (7/10)</button>
+              <button onclick="setSkySeason('autumn')" id="sky-autumn" class="sky-season-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">🍁 秋季 (10/10)</button>
+              <button onclick="setSkySeason('winter')" id="sky-winter" class="sky-season-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">❄️ 冬季 (1/10)</button>
+            </div>
+            <div class="flex flex-wrap gap-3 text-xs sm:text-sm">
+              <label class="flex items-center gap-1.5 cursor-pointer select-none bg-slate-900/70 px-3 py-1.5 rounded-lg border border-indigo-400/25">
+                <input type="checkbox" id="toggle-const-names" checked onchange="drawSkyMap()" class="accent-amber-400" />
+                <span>顯示星座名稱</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer select-none bg-slate-900/70 px-3 py-1.5 rounded-lg border border-amber-400/35 text-amber-200 font-bold">
+                <input type="checkbox" id="toggle-asterism" checked onchange="drawSkyMap()" class="accent-amber-400" />
+                <span>點亮大三角／四邊形</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 星圖畫布 -->
+          <div class="bg-[#040817] rounded-2xl border border-indigo-400/30 p-2 relative">
+            <div class="w-full h-80 sm:h-96">
+              <canvas id="canvas-skymap"></canvas>
+            </div>
+            <div id="skymap-star-tooltip" class="mt-2 p-3 rounded-xl bg-indigo-950/90 border border-amber-400/35 text-xs sm:text-sm text-indigo-100 flex flex-wrap items-center justify-between gap-2">
+              <span>💡 點擊星圖中發亮的星星，可以查看亮星名稱與所屬星座！</span>
+            </div>
+          </div>
+
+          <!-- 該季節重點摘要 -->
+          <div id="skymap-summary" class="p-4 rounded-xl bg-slate-900/75 border border-purple-400/25 text-sm text-indigo-100 leading-relaxed"></div>
+        </div>
+
+        <!-- 子分頁 2：北極星與星軌動畫 -->
+        <div id="sub-polaris" class="star-sub-panel hidden glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black text-white">🧭 北極星與星軌旋轉動畫</h2>
+              <p class="text-xs text-indigo-200/80">觀察北方夜空群星如何繞著幾乎固定不動的北極星轉動，並學習尋找北極星！</p>
+            </div>
+            <button onclick="speakText('北極星位於小熊座，在北方天空中幾乎固定不動，其他星星會繞著北極星逆時針旋轉，因此可以用來辨識北方。春夏季節可以從大熊座的北斗七星，將杓口兩顆星連線延伸五倍找到北極星；秋冬季節則可利用仙后座的W形，將兩側延伸交點與中間星連線延伸五倍找到北極星。', this)" class="px-3 py-1.5 rounded-xl bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">
+              🔊 朗讀重點
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setPolarisMode('trails')" id="pol-trails" class="pol-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-slate-950 transition">🌀 群星繞北極星旋轉</button>
+            <button onclick="setPolarisMode('dipper')" id="pol-dipper" class="pol-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">🥄 用北斗七星找北極星</button>
+            <button onclick="setPolarisMode('cassiopeia')" id="pol-cassiopeia" class="pol-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">🇼 用仙后座找北極星</button>
+          </div>
+
+          <div class="bg-[#040817] rounded-2xl border border-indigo-400/30 p-2">
+            <div class="w-full h-80 sm:h-96">
+              <canvas id="canvas-polaris"></canvas>
+            </div>
+          </div>
+
+          <div id="polaris-desc" class="p-4 rounded-xl bg-indigo-950/75 border border-cyan-400/30 text-sm text-indigo-100 leading-relaxed">
+            <!-- JS 更新 -->
+          </div>
+        </div>
+
+        <!-- 子分頁 3：天文充電站與神話劇場 -->
+        <div id="sub-station" class="star-sub-panel hidden space-y-6">
+          <!-- 充電站 1：星星溫度與顏色光譜儀 -->
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-lg font-black text-amber-300">🌡️ 星星溫度與顏色光譜儀</h3>
+              <button onclick="speakText('星星的顏色和表面溫度有關。溫度較低、處於老年期的星星呈現紅色，例如心宿二和參宿四；溫度中等、壯年期的星星是黃色，例如太陽和五車二；溫度較高呈白色，例如天狼星和織女星；溫度最高、幼年期的星星則是藍白色，例如角宿一。', this)" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊 朗讀</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
+              <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-950/80 border border-indigo-400/25">
+                <svg id="star-temp-svg" class="w-36 h-36" viewBox="0 0 160 160">
+                  <defs>
+                    <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
+                      <stop id="glow-stop-1" offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+                      <stop id="glow-stop-2" offset="40%" stop-color="#fde047" stop-opacity="0.9"/>
+                      <stop id="glow-stop-3" offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                    </radialGradient>
+                  </defs>
+                  <circle cx="80" cy="80" r="72" fill="url(#starGlow)"/>
+                  <circle id="star-core" cx="80" cy="80" r="30" fill="#fef08a"/>
+                </svg>
+                <div id="star-temp-val" class="mt-2 text-lg font-black text-amber-300">6,000 ℃</div>
+              </div>
+              <div class="md:col-span-2 space-y-4">
+                <div>
+                  <div class="flex justify-between text-xs text-indigo-200 mb-1">
+                    <span class="text-rose-400 font-bold">2,000℃ (紅)</span>
+                    <span class="text-amber-300 font-bold">6,000℃ (黃)</span>
+                    <span class="text-white font-bold">10,000℃ (白)</span>
+                    <span class="text-sky-300 font-bold">30,000℃ (藍白)</span>
+                  </div>
+                  <input type="range" id="temp-slider" min="2000" max="30000" step="500" value="6000" class="w-full cursor-pointer" oninput="updateStarTemp(this.value)" />
+                </div>
+                <div id="star-temp-info" class="p-4 rounded-xl bg-slate-900/80 border border-indigo-400/25 text-sm space-y-1.5">
+                  <!-- JS 動態更新 -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 充電站 2：星等與光年小百科 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="glass-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-black text-cyan-300 text-base">⭐ 星等小百科：數值越小越亮！</h3>
+                <button onclick="speakText('星等是用來表示星星亮度的單位，星等數值越小，代表星星越亮。例如大犬座的天狼星是負一點五等，是夜空中最亮的恆星；而北極星大約是二等星，並不是特別亮的星星。', this)" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊 朗讀</button>
+              </div>
+              <div class="flex items-end justify-around bg-slate-950/75 rounded-xl p-4 border border-indigo-400/20 mb-3">
+                <div class="text-center">
+                  <div class="w-9 h-9 mx-auto rounded-full bg-white shadow-[0_0_20px_#38bdf8]"></div>
+                  <p class="text-xs font-bold text-cyan-300 mt-2">天狼星</p>
+                  <p class="text-[11px] text-amber-300 font-bold">-1.5 等（最亮）</p>
+                </div>
+                <div class="text-center">
+                  <div class="w-6 h-6 mx-auto rounded-full bg-white shadow-[0_0_12px_#e0f2fe]"></div>
+                  <p class="text-xs font-bold text-indigo-100 mt-2">織女星</p>
+                  <p class="text-[11px] text-indigo-300">0 等</p>
+                </div>
+                <div class="text-center">
+                  <div class="w-3.5 h-3.5 mx-auto rounded-full bg-amber-100 shadow-[0_0_8px_#fde68a]"></div>
+                  <p class="text-xs font-bold text-indigo-100 mt-2">北極星</p>
+                  <p class="text-[11px] text-indigo-300">約 2 等</p>
+                </div>
+                <div class="text-center">
+                  <div class="w-1.5 h-1.5 mx-auto rounded-full bg-slate-400"></div>
+                  <p class="text-xs font-bold text-slate-300 mt-2">肉眼極限</p>
+                  <p class="text-[11px] text-slate-400">6 等</p>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-indigo-100/90">記住口訣：<strong>數字越小越亮，數字越大越暗</strong>！</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-black text-purple-300 text-base">📏 光年是什麼單位？</h3>
+                <button onclick="speakText('光年不是時間單位，而是距離單位！一光年是指光在宇宙中連續直線移動一年所走的距離。例如織女星距離地球約二十五光年，代表我們現在看到織女星的光，其實是它在二十五年前發出的。', this)" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊 朗讀</button>
+              </div>
+              <div class="bg-slate-950/75 rounded-xl p-4 border border-indigo-400/20 mb-3 flex items-center justify-between gap-2">
+                <div class="text-center shrink-0">
+                  <span class="text-2xl">🌍</span>
+                  <p class="text-[11px] text-cyan-300 font-bold">地球</p>
+                </div>
+                <div class="flex-1 text-center">
+                  <div class="border-t-2 border-dashed border-amber-400 relative my-2">
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-slate-950 px-2 text-[11px] text-amber-300 font-bold whitespace-nowrap">約 25 光年（距離）</span>
+                  </div>
+                  <p class="text-[11px] text-indigo-300 mt-2">光要走 25 年才能到達！</p>
+                </div>
+                <div class="text-center shrink-0">
+                  <span class="text-2xl">🌟</span>
+                  <p class="text-[11px] text-purple-300 font-bold">織女星</p>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-indigo-100/90"><strong>光年 ＝ 距離單位</strong>（光連續移動一年的距離），千萬別當成時間單位喔！</p>
+            </div>
+          </div>
+
+          <!-- 充電站 3：秋季星空神話小劇場（珀修斯英雄救美） -->
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-400/20 text-purple-200 border border-purple-400/30">科學宅急便・4 幕分鏡</span>
+                <h3 class="text-lg font-black text-white mt-1">🎭 秋季星空神話小劇場：珀修斯英雄救美</h3>
+              </div>
+              <button onclick="speakMythAct()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition">
+                🔊 朗讀這幕
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+              <!-- 分鏡 SVG 插圖 -->
+              <div id="myth-svg-box" class="bg-[#050a1e] rounded-2xl border border-purple-400/30 p-3 flex items-center justify-center h-56 sm:h-64"></div>
+
+              <!-- 故事文字與切換 -->
+              <div class="flex flex-col justify-between h-full space-y-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-2">
+                    <span id="myth-act-badge" class="px-2.5 py-0.5 rounded-lg bg-purple-500/30 text-purple-200 text-xs font-bold">第 1 幕 / 共 4 幕</span>
+                    <span id="myth-const-tags" class="text-xs text-amber-300 font-bold"></span>
+                  </div>
+                  <h4 id="myth-title" class="text-lg font-bold text-amber-300 mb-2"></h4>
+                  <p id="myth-text" class="text-sm sm:text-base text-indigo-100 leading-relaxed"></p>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-indigo-400/20">
+                  <button onclick="changeMythAct(-1)" id="btn-myth-prev" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-indigo-700 text-sm font-bold text-indigo-100 border border-indigo-400/30 transition">
+                    ← 上一幕
+                  </button>
+                  <div class="flex gap-1.5" id="myth-dots"></div>
+                  <button onclick="changeMythAct(1)" id="btn-myth-next" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-sm font-bold text-white transition">
+                    下一幕 →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 分頁 5：隨堂挑戰（易錯翻翻卡＋彈性測驗）                    -->
+      <!-- ========================================================= -->
+      <section id="tab-quiz" class="tab-panel hidden space-y-6">
+        <!-- 區塊 A：考前易錯觀念翻翻卡 -->
+        <div class="glass-card rounded-2xl p-5">
+          <div class="mb-4">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-400/20 text-rose-200 border border-rose-400/30">段考高頻陷阱</span>
+            <h2 class="text-lg sm:text-xl font-black text-white mt-1">🃏 考前易錯觀念翻翻卡（點擊卡片看正解）</h2>
+          </div>
+          <div id="flip-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- JS 動態生成 8 張翻翻卡 -->
+          </div>
+        </div>
+
+        <!-- 區塊 B：彈性隨堂測驗 -->
+        <div class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="mb-4">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">20 題完整題庫・隨機抽題</span>
+            <h2 class="text-lg sm:text-xl font-black text-white mt-1">🏆 彈性隨堂測驗</h2>
+          </div>
+
+          <!-- 測驗設定畫面 -->
+          <div id="quiz-setup" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-slate-900/75 border border-indigo-400/25">
+                <p class="text-sm font-bold text-amber-300 mb-2.5">1. 選擇練習範圍：</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="selectQuizScope('all')" id="scope-all" class="scope-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-slate-950 transition">🌟 全單元綜合</button>
+                  <button onclick="selectQuizScope('act1')" id="scope-act1" class="scope-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">☀️ 活動 1：太陽</button>
+                  <button onclick="selectQuizScope('act2')" id="scope-act2" class="scope-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">🪐 活動 2：太陽系</button>
+                  <button onclick="selectQuizScope('act3')" id="scope-act3" class="scope-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">✨ 活動 3：星空</button>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/75 border border-indigo-400/25">
+                <p class="text-sm font-bold text-cyan-300 mb-2.5">2. 選擇練習題數：</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="selectQuizCount(5)" id="count-5" class="count-btn py-3 px-3 rounded-xl text-sm font-bold bg-cyan-400 text-slate-950 transition">⚡ 5 題快速練</button>
+                  <button onclick="selectQuizCount(10)" id="count-10" class="count-btn py-3 px-3 rounded-xl text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition">📝 10 題完整練</button>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-black text-base shadow-lg shadow-amber-500/20 transition">
+              🚀 開始測驗！
+            </button>
+          </div>
+
+          <!-- 測驗作答畫面 -->
+          <div id="quiz-active" class="hidden space-y-4">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <span id="quiz-progress-text" class="font-bold text-amber-300">第 1 / 5 題</span>
+              <span id="quiz-tag-badge" class="px-2.5 py-0.5 rounded-lg bg-indigo-800/80 text-indigo-200 font-semibold">活動 1</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="quiz-progress-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 20%"></div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-900/85 border border-indigo-400/30">
+              <div class="flex items-start justify-between gap-2 mb-4">
+                <h3 id="quiz-question-text" class="text-base sm:text-lg font-bold text-white leading-relaxed"></h3>
+                <button onclick="speakCurrentQuizQuestion()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊</button>
+              </div>
+              <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- 即時解析區 -->
+            <div id="quiz-explanation" class="hidden p-4 rounded-xl border text-sm leading-relaxed space-y-2">
+              <div class="flex items-center justify-between">
+                <span id="quiz-result-label" class="font-black text-base"></span>
+                <button onclick="speakCurrentQuizExp()" class="px-2.5 py-1 rounded-lg bg-indigo-600/50 hover:bg-indigo-500/70 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊 朗讀解析</button>
+              </div>
+              <p id="quiz-exp-text" class="text-indigo-100"></p>
+              <div class="pt-2 flex justify-end">
+                <button onclick="nextQuizQuestion()" id="btn-quiz-next" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition">
+                  下一題 →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 測驗結算畫面 -->
+          <div id="quiz-summary" class="hidden text-center py-6 space-y-4">
+            <div id="quiz-medal" class="text-6xl">🏆</div>
+            <h3 id="quiz-score-title" class="text-2xl sm:text-3xl font-black text-amber-300"></h3>
+            <p id="quiz-score-subtitle" class="text-sm sm:text-base text-indigo-100"></p>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button onclick="retryWrongQuestions()" id="btn-retry-wrong" class="hidden px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm transition">
+                🔁 只重練錯題
+              </button>
+              <button onclick="resetQuizToSetup()" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition">
+                🔄 重新選擇測驗
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="text-center py-4 text-xs text-indigo-300/60 border-t border-indigo-400/10">
+      小小天文館：神祕的天空｜康軒五上自然第三單元互動式學習網頁
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JavaScript 核心互動邏輯                                    -->
+  <!-- ========================================================= -->
+  <script>
+    /* -----------------------------------------------------------
+       1. 背景微閃星點畫布
+    ----------------------------------------------------------- */
+    const bgCanvas = document.getElementById('bg-stars');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgStars = [];
+
+    function initBgStars() {
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+      bgStars = Array.from({ length: 110 }, () => ({
+        x: Math.random() * bgCanvas.width,
+        y: Math.random() * bgCanvas.height,
+        r: Math.random() * 1.6 + 0.4,
+        alpha: Math.random(),
+        speed: Math.random() * 0.015 + 0.005
+      }));
+    }
+
+    function animateBgStars() {
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+      for (const s of bgStars) {
+        s.alpha += s.speed;
+        if (s.alpha > 1 || s.alpha < 0.15) s.speed = -s.speed;
+        bgCtx.beginPath();
+        bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(224, 231, 255, ${s.alpha})`;
+        bgCtx.fill();
+      }
+      requestAnimationFrame(animateBgStars);
+    }
+
+    /* -----------------------------------------------------------
+       2. 全站語音朗讀功能 (Web Speech API, zh-TW)
+    ----------------------------------------------------------- */
+    let currentSpeechRate = 1.0;
+    let activeSpeakBtn = null;
+
+    function setSpeechRate(rate) {
+      currentSpeechRate = rate;
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        btn.className = 'rate-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-700/60 text-slate-200 transition';
+      });
+      const id = rate === 0.75 ? 'rate-075' : rate === 1.0 ? 'rate-100' : 'rate-125';
+      const el = document.getElementById(id);
+      if (el) el.className = 'rate-btn px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold transition';
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (activeSpeakBtn) {
+        activeSpeakBtn.classList.remove('speaking-btn');
+        activeSpeakBtn = null;
+      }
+    }
+
+    function speakText(text, btnEl = null) {
+      if (!('speechSynthesis' in window)) return;
+      stopSpeech();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-TW';
+      utter.rate = currentSpeechRate;
+      if (btnEl) {
+        activeSpeakBtn = btnEl;
+        btnEl.classList.add('speaking-btn');
+        utter.onend = () => {
+          btnEl.classList.remove('speaking-btn');
+          if (activeSpeakBtn === btnEl) activeSpeakBtn = null;
+        };
+        utter.onerror = () => {
+          btnEl.classList.remove('speaking-btn');
+        };
+      }
+      window.speechSynthesis.speak(utter);
+    }
+
+    /* -----------------------------------------------------------
+       3. 主分頁切換
+    ----------------------------------------------------------- */
+    let currentTab = 'tab-guide';
+
+    function switchTab(tabId) {
+      stopSpeech();
+      currentTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.main-tab').forEach(b => {
+        b.className = 'main-tab shrink-0 px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-slate-800/80 text-indigo-100 hover:bg-indigo-800/70 border border-indigo-400/20';
+      });
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeBtn) {
+        activeBtn.className = 'main-tab shrink-0 px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-amber-400 text-slate-950 shadow-md shadow-amber-400/20';
+      }
+
+      // 切換分頁時重新調整對應畫布大小並重繪
+      setTimeout(() => {
+        if (tabId === 'tab-sun') {
+          resizeSunCanvases();
+          drawSunSim();
+        } else if (tabId === 'tab-solar') {
+          resizeSolarCanvas();
+        } else if (tabId === 'tab-stars') {
+          resizeSkyCanvas();
+          drawSkyMap();
+          resizePolarisCanvas();
+        }
+      }, 30);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* -----------------------------------------------------------
+       4. 分頁 2：太陽與四季模擬器
+    ----------------------------------------------------------- */
+    const SEASONS = {
+      summer: {
+        name: '夏至 (6/21)',
+        sunrise: 5.2,
+        sunset: 18.8,
+        maxAlt: 88,
+        riseDir: '東偏北',
+        setDir: '西偏北',
+        arcOffset: -26, // 偏北
+        desc: '夏至太陽直射北回歸線：日出在「東偏北」、日落在「西偏北」，中午太陽高度角最大（約 88°），影子最短，是一年中白天最長（晝長夜短）的一天！'
+      },
+      spring: {
+        name: '春分 (3/21)',
+        sunrise: 6.0,
+        sunset: 18.0,
+        maxAlt: 66,
+        riseDir: '正東',
+        setDir: '正西',
+        arcOffset: 0,
+        desc: '春分太陽直射赤道：日出在「正東」、日落在「正西」，中午高度角居中（約 66°），白天和黑夜一樣長（晝夜等長）。'
+      },
+      autumn: {
+        name: '秋分 (9/23)',
+        sunrise: 6.0,
+        sunset: 18.0,
+        maxAlt: 66,
+        riseDir: '正東',
+        setDir: '正西',
+        arcOffset: 0,
+        desc: '秋分太陽直射赤道：日出在「正東」、日落在「正西」，中午高度角居中（約 66°），白天和黑夜一樣長（晝夜等長）。'
+      },
+      winter: {
+        name: '冬至 (12/22)',
+        sunrise: 6.7,
+        sunset: 17.3,
+        maxAlt: 43,
+        riseDir: '東偏南',
+        setDir: '西偏南',
+        arcOffset: 28, // 偏南
+        desc: '冬至太陽直射南回歸線：日出在「東偏南」、日落在「西偏南」，中午太陽高度角最小（約 43°），影子最長，是一年中白天最短（晝短夜長）的一天！'
+      }
+    };
+
+    let currentSeasonKey = 'summer';
+    let currentSunTime = 12.0;
+    let sunPlaying = false;
+    let sunAnimId = null;
+
+    const domeCanvas = document.getElementById('canvas-dome');
+    const domeCtx = domeCanvas.getContext('2d');
+    const shadowCanvas = document.getElementById('canvas-shadow');
+    const shadowCtx = shadowCanvas.getContext('2d');
+
+    function resizeSunCanvases() {
+      [domeCanvas, shadowCanvas].forEach(c => {
+        const rect = c.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          c.width = rect.width * window.devicePixelRatio;
+          c.height = rect.height * window.devicePixelRatio;
+        }
+      });
+    }
+
+    function setSeason(key) {
+      currentSeasonKey = key;
+      document.querySelectorAll('.season-btn').forEach(b => {
+        b.className = 'season-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-slate-800/80 text-indigo-100 border-indigo-400/25 hover:bg-indigo-800/60';
+      });
+      const active = document.getElementById('season-' + key);
+      active.className = 'season-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-amber-400 text-slate-950 border-amber-300';
+      drawSunSim();
+    }
+
+    function speakCurrentSeason() {
+      speakText(SEASONS[currentSeasonKey].desc);
+    }
+
+    function onSunSliderChange(val) {
+      currentSunTime = parseFloat(val);
+      drawSunSim();
+    }
+
+    function toggleSunPlay() {
+      sunPlaying = !sunPlaying;
+      const btn = document.getElementById('btn-sun-play');
+      if (sunPlaying) {
+        btn.textContent = '⏸ 暫停播放';
+        const s = SEASONS[currentSeasonKey];
+        if (currentSunTime >= s.sunset || currentSunTime < s.sunrise) {
+          currentSunTime = s.sunrise;
+        }
+        runSunLoop();
+      } else {
+        btn.textContent = '▶ 自動播放一天';
+        cancelAnimationFrame(sunAnimId);
+      }
+    }
+
+    function runSunLoop() {
+      if (!sunPlaying) return;
+      const s = SEASONS[currentSeasonKey];
+      currentSunTime += 0.04;
+      if (currentSunTime > s.sunset) currentSunTime = s.sunrise;
+      document.getElementById('sun-time-slider').value = currentSunTime;
+      drawSunSim();
+      sunAnimId = requestAnimationFrame(runSunLoop);
+    }
+
+    function formatTime(t) {
+      const h = Math.floor(t);
+      const m = Math.round((t - h) * 60);
+      const hh = String(h).padStart(2, '0');
+      const mm = String(m === 60 ? 0 : m).padStart(2, '0');
+      const period = h < 12 ? '上午' : h === 12 ? '中午' : '下午';
+      return `${period} ${hh}:${mm}`;
+    }
+
+    function drawSunSim() {
+      const s = SEASONS[currentSeasonKey];
+      const t = currentSunTime;
+      document.getElementById('sun-time-label').textContent = formatTime(t);
+
+      // 計算太陽高度角與進度 (0=日出, 0.5=中午, 1=日落)
+      const dayLen = s.sunset - s.sunrise;
+      const progress = (t - s.sunrise) / dayLen;
+      const isDay = progress >= 0 && progress <= 1;
+      const altDeg = isDay ? Math.max(0, Math.round(Math.sin(progress * Math.PI) * s.maxAlt)) : 0;
+
+      // 方位文字
+      let azText = '地平線下（夜晚）';
+      let shadowDir = '無影子';
+      if (isDay) {
+        if (progress < 0.15) {
+          azText = s.riseDir;
+          shadowDir = s.riseDir === '正東' ? '正西' : s.riseDir === '東偏北' ? '西偏南' : '西偏北';
+        } else if (progress < 0.45) {
+          azText = '東偏南';
+          shadowDir = '西偏北';
+        } else if (progress <= 0.55) {
+          azText = currentSeasonKey === 'summer' ? '接近頭頂（正南）' : '正南';
+          shadowDir = '正北';
+        } else if (progress < 0.85) {
+          azText = '西偏南';
+          shadowDir = '東偏北';
+        } else {
+          azText = s.setDir;
+          shadowDir = s.setDir === '正西' ? '正東' : s.setDir === '西偏北' ? '東偏南' : '東偏北';
+        }
+      }
+
+      document.getElementById('sun-azimuth-badge').textContent = `太陽方位：${azText}`;
+      document.getElementById('sun-alt-badge').textContent = `高度角：${altDeg}°`;
+      document.getElementById('sun-observation-box').innerHTML =
+        `<strong class="text-amber-300">${s.name}</strong>：${s.desc}<br>` +
+        `<span class="text-cyan-300 font-bold">目前觀察：</span>太陽在 <strong>${azText}</strong>，高度角 <strong>${altDeg}°</strong>，標竿影子指向 <strong>${shadowDir}</strong>（與太陽方位相反）。`;
+
+      // --- 繪製左圖：天球軌跡 ---
+      const dpr = window.devicePixelRatio || 1;
+      const w = domeCanvas.width / dpr;
+      const h = domeCanvas.height / dpr;
+      domeCtx.save();
+      domeCtx.scale(dpr, dpr);
+      domeCtx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h * 0.72;
+      const rx = Math.min(w * 0.41, 155);
+      const ry = rx * 0.36;
+
+      // 地面橢圓
+      domeCtx.beginPath();
+      domeCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      domeCtx.fillStyle = 'rgba(30, 58, 138, 0.25)';
+      domeCtx.fill();
+      domeCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      domeCtx.lineWidth = 1.5;
+      domeCtx.stroke();
+
+      // 十字方位線
+      domeCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      domeCtx.setLineDash([4, 4]);
+      domeCtx.beginPath();
+      domeCtx.moveTo(cx - rx, cy); domeCtx.lineTo(cx + rx, cy);
+      domeCtx.moveTo(cx, cy - ry); domeCtx.lineTo(cx, cy + ry);
+      domeCtx.stroke();
+      domeCtx.setLineDash([]);
+
+      // 方位標示 (左東、右西、上北、下南)
+      domeCtx.fillStyle = '#cbd5e1';
+      domeCtx.font = 'bold 12px "Noto Sans TC", sans-serif';
+      domeCtx.textAlign = 'center';
+      domeCtx.fillText('東 (日出)', cx - rx + 10, cy + 16);
+      domeCtx.fillText('西 (日落)', cx + rx - 10, cy + 16);
+      domeCtx.fillText('北', cx, cy - ry - 6);
+      domeCtx.fillText('南', cx, cy + ry + 15);
+
+      // 天球外輪廓
+      domeCtx.beginPath();
+      domeCtx.arc(cx, cy, rx, Math.PI, 0);
+      domeCtx.strokeStyle = 'rgba(167, 139, 250, 0.25)';
+      domeCtx.lineWidth = 1.5;
+      domeCtx.stroke();
+
+      // 畫出三條參考軌跡 (夏、春秋、冬)
+      const drawArc = (seasonObj, isSelected) => {
+        const yOff = seasonObj.arcOffset * (ry / 50);
+        const arcH = (seasonObj.maxAlt / 90) * rx * 0.92;
+        domeCtx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const p = i / 40;
+          const x = cx - rx * Math.cos(p * Math.PI);
+          const y = cy + yOff - Math.sin(p * Math.PI) * arcH;
+          if (i === 0) domeCtx.moveTo(x, y);
+          else domeCtx.lineTo(x, y);
+        }
+        domeCtx.strokeStyle = isSelected ? '#fbbf24' : 'rgba(148, 163, 184, 0.22)';
+        domeCtx.lineWidth = isSelected ? 3 : 1.2;
+        domeCtx.stroke();
+      };
+
+      drawArc(SEASONS.summer, currentSeasonKey === 'summer');
+      drawArc(SEASONS.spring, currentSeasonKey === 'spring' || currentSeasonKey === 'autumn');
+      drawArc(SEASONS.winter, currentSeasonKey === 'winter');
+
+      // 中心觀察者
+      domeCtx.beginPath();
+      domeCtx.arc(cx, cy, 4, 0, Math.PI * 2);
+      domeCtx.fillStyle = '#38bdf8';
+      domeCtx.fill();
+
+      // 當前太陽位置
+      if (isDay) {
+        const yOff = s.arcOffset * (ry / 50);
+        const arcH = (s.maxAlt / 90) * rx * 0.92;
+        const sx = cx - rx * Math.cos(progress * Math.PI);
+        const sy = cy + yOff - Math.sin(progress * Math.PI) * arcH;
+
+        // 光暈
+        const grad = domeCtx.createRadialGradient(sx, sy, 2, sx, sy, 18);
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.5, 'rgba(251, 191, 36, 0.6)');
+        grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        domeCtx.fillStyle = grad;
+        domeCtx.beginPath();
+        domeCtx.arc(sx, sy, 18, 0, Math.PI * 2);
+        domeCtx.fill();
+
+        domeCtx.beginPath();
+        domeCtx.arc(sx, sy, 7, 0, Math.PI * 2);
+        domeCtx.fillStyle = '#fde047';
+        domeCtx.fill();
+      }
+      domeCtx.restore();
+
+      // --- 繪製右圖：標竿與量角器實驗 ---
+      const sw = shadowCanvas.width / dpr;
+      const sh = shadowCanvas.height / dpr;
+      shadowCtx.save();
+      shadowCtx.scale(dpr, dpr);
+      shadowCtx.clearRect(0, 0, sw, sh);
+
+      const groundY = sh * 0.78;
+      const poleX = sw * 0.5;
+      const poleH = sh * 0.36;
+
+      // 地面
+      shadowCtx.fillStyle = 'rgba(51, 65, 85, 0.5)';
+      shadowCtx.fillRect(16, groundY, sw - 32, 6);
+
+      // 直立標竿
+      shadowCtx.strokeStyle = '#e2e8f0';
+      shadowCtx.lineWidth = 5;
+      shadowCtx.lineCap = 'round';
+      shadowCtx.beginPath();
+      shadowCtx.moveTo(poleX, groundY);
+      shadowCtx.lineTo(poleX, groundY - poleH);
+      shadowCtx.stroke();
+
+      shadowCtx.fillStyle = '#cbd5e1';
+      shadowCtx.font = 'bold 11px "Noto Sans TC", sans-serif';
+      shadowCtx.textAlign = 'center';
+      shadowCtx.fillText('直立標竿', poleX, groundY + 22);
+
+      if (isDay && altDeg > 2) {
+        const rad = (altDeg * Math.PI) / 180;
+        const isMorning = progress <= 0.5;
+        const dir = isMorning ? 1 : -1; // 上午太陽在左(東)，影子在右(西)
+        const rawShadow = poleH / Math.tan(rad);
+        const shadowLen = Math.min(rawShadow, sw * 0.42);
+        const shadowEndX = poleX + dir * shadowLen;
+
+        // 地面影子
+        shadowCtx.strokeStyle = '#38bdf8';
+        shadowCtx.lineWidth = 7;
+        shadowCtx.beginPath();
+        shadowCtx.moveTo(poleX, groundY + 2);
+        shadowCtx.lineTo(shadowEndX, groundY + 2);
+        shadowCtx.stroke();
+
+        // 太陽光線（虛線）
+        const sunX = poleX - dir * Math.cos(rad) * (poleH * 1.45);
+        const sunY = (groundY - poleH) - Math.sin(rad) * (poleH * 0.9);
+        shadowCtx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+        shadowCtx.lineWidth = 2;
+        shadowCtx.setLineDash([5, 4]);
+        shadowCtx.beginPath();
+        shadowCtx.moveTo(sunX, Math.max(18, sunY));
+        shadowCtx.lineTo(poleX, groundY - poleH);
+        shadowCtx.lineTo(shadowEndX, groundY);
+        shadowCtx.stroke();
+        shadowCtx.setLineDash([]);
+
+        // 太陽圖示
+        shadowCtx.beginPath();
+        shadowCtx.arc(sunX, Math.max(18, sunY), 9, 0, Math.PI * 2);
+        shadowCtx.fillStyle = '#fbbf24';
+        shadowCtx.fill();
+
+        // 量角器弧線
+        const arcR = 26;
+        shadowCtx.beginPath();
+        if (isMorning) {
+          shadowCtx.arc(shadowEndX, groundY, arcR, Math.PI, Math.PI + rad, false);
+        } else {
+          shadowCtx.arc(shadowEndX, groundY, arcR, -rad, 0, false);
+        }
+        shadowCtx.strokeStyle = '#fbbf24';
+        shadowCtx.lineWidth = 2;
+        shadowCtx.stroke();
+
+        // 影子長度標註
+        shadowCtx.fillStyle = '#38bdf8';
+        shadowCtx.font = 'bold 12px "Noto Sans TC", sans-serif';
+        shadowCtx.fillText(`影子`, (poleX + shadowEndX) / 2, groundY - 8);
+      } else {
+        shadowCtx.fillStyle = '#94a3b8';
+        shadowCtx.font = 'bold 14px "Noto Sans TC", sans-serif';
+        shadowCtx.fillText('🌙 太陽在地平線下（無日照影子）', sw / 2, sh * 0.35);
+      }
+
+      shadowCtx.restore();
+    }
+
+    // 四季日出方位小挑戰
+    const SUN_CHALLENGES = [
+      { q: '一年中白天最長、日出在「東偏北」、中午影子最短的是哪一天？', a: '夏至', exp: '夏至太陽直射北回歸線，日出東偏北、中午高度角最大，所以影子最短、晝長夜短。' },
+      { q: '日出在「正東方」、日落在「正西方」，白天與黑夜一樣長的是哪一天？', a: '春分或秋分', exp: '春分與秋分太陽直射赤道，日出正東、日落正西，晝夜等長。' },
+      { q: '一年中白天最短、日出在「東偏南」、中午影子最長的是哪一天？', a: '冬至', exp: '冬至太陽直射南回歸線，日出東偏南、中午高度角最小，所以影子最長、晝短夜長。' },
+      { q: '在哪一段期間，臺灣中午 12 時的太陽高度角會「一天比一天大」？', a: '春分到夏至', exp: '從冬至到夏至（包含春分到夏至），太陽中午高度角會逐漸變大，直到夏至達到最大。' }
+    ];
+    let sunChIdx = 0;
+
+    function renderSunChallenge() {
+      document.getElementById('sun-challenge-q').textContent = SUN_CHALLENGES[sunChIdx].q;
+      const fb = document.getElementById('sun-challenge-feedback');
+      fb.classList.add('hidden');
+    }
+
+    function checkSunChallenge(choice) {
+      const item = SUN_CHALLENGES[sunChIdx];
+      const fb = document.getElementById('sun-challenge-feedback');
+      fb.classList.remove('hidden');
+      if (choice === item.a) {
+        fb.className = 'mt-3 text-sm p-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200';
+        fb.innerHTML = `✅ <strong>答對了！</strong> ${item.exp}`;
+      } else {
+        fb.className = 'mt-3 text-sm p-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200';
+        fb.innerHTML = `❌ <strong>再想想看喔！</strong> 正確答案是「${item.a}」。${item.exp}`;
+      }
+    }
+
+    function nextSunChallenge() {
+      sunChIdx = (sunChIdx + 1) % SUN_CHALLENGES.length;
+      renderSunChallenge();
+    }
+
+    /* -----------------------------------------------------------
+       5. 分頁 3：太陽系家族（活動 2）
+    ----------------------------------------------------------- */
+    const SOLAR_BODIES = [
+      { id: 'sun', name: '太陽', type: '恆星', color: '#fbbf24', radius: 22, orbit: 0, speed: 0, desc: '太陽是太陽系的中心，是一顆會自己發光發熱的恆星，提供地球光和熱。' },
+      { id: 'mercury', name: '水星', type: '行星', color: '#94a3b8', radius: 5, orbit: 36, speed: 0.028, desc: '距離太陽最近、體積最小的行星，表面有許多隕石坑，日夜溫差極大。' },
+      { id: 'venus', name: '金星', type: '行星', color: '#fcd34d', radius: 7, orbit: 52, speed: 0.021, desc: '距離地球最近的行星之一，有濃厚大氣層，非常明亮，常在清晨或黃昏看見。' },
+      { id: 'earth', name: '地球', type: '行星', color: '#38bdf8', radius: 7.5, orbit: 70, speed: 0.016, desc: '我們的家園，距離太陽第 3 顆行星，有液態水與大氣層，適合生命生存。' },
+      { id: 'moon', name: '月球', type: '衛星', color: '#e2e8f0', radius: 3.5, orbit: 13, speed: 0.08, parent: 'earth', desc: '月球是地球唯一的天然衛星，本身不會發光，會繞著地球公轉。' },
+      { id: 'mars', name: '火星', type: '行星', color: '#f97316', radius: 6, orbit: 89, speed: 0.013, desc: '表面富含氧化鐵而呈現紅橘色，與金星都是距離地球最近的兩顆行星。' },
+      { id: 'jupiter', name: '木星', type: '行星', color: '#fdba74', radius: 13, orbit: 112, speed: 0.0085, desc: '太陽系中體積最大的行星，表面有明顯條紋與著名的大紅斑。' },
+      { id: 'saturn', name: '土星', type: '行星', color: '#fde68a', radius: 11, orbit: 138, speed: 0.0065, ring: true, desc: '太陽系第二大行星，擁有非常明顯且美麗的光環，主要由冰塊與岩石組成。' },
+      { id: 'uranus', name: '天王星', type: '行星', color: '#67e8f9', radius: 8.5, orbit: 160, speed: 0.0048, desc: '呈現淡藍綠色的氣態冰巨行星，自轉軸傾斜角度非常大，像是躺著公轉。' },
+      { id: 'neptune', name: '海王星', type: '行星', color: '#60a5fa', radius: 8.5, orbit: 180, speed: 0.0038, desc: '距離太陽最遠的八大行星，呈現深藍色，表面吹著太陽系最強烈的風暴。' }
+    ];
+
+    const solarCanvas = document.getElementById('canvas-solar');
+    const solarCtx = solarCanvas.getContext('2d');
+    let solarPlaying = true;
+    let solarAngles = {};
+    SOLAR_BODIES.forEach((b, i) => solarAngles[b.id] = i * 0.9);
+    let selectedBodyId = 'earth';
+
+    function resizeSolarCanvas() {
+      const rect = solarCanvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        solarCanvas.width = rect.width * window.devicePixelRatio;
+        solarCanvas.height = rect.height * window.devicePixelRatio;
+      }
+    }
+
+    function toggleSolarPlay() {
+      solarPlaying = !solarPlaying;
+      document.getElementById('btn-solar-play').textContent = solarPlaying ? '⏸ 暫停公轉' : '▶ 播放公轉';
+    }
+
+    function initSolarQuickBtns() {
+      const box = document.getElementById('solar-quick-btns');
+      box.innerHTML = SOLAR_BODIES.map(b => `
+        <button onclick="selectSolarBody('${b.id}')" id="qbtn-${b.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-slate-800/90 text-indigo-100 border-indigo-400/25 hover:border-amber-400">
+          ${b.name}
+        </button>
+      `).join('');
+      selectSolarBody('earth');
+    }
+
+    function selectSolarBody(id) {
+      selectedBodyId = id;
+      const b = SOLAR_BODIES.find(x => x.id === id);
+      SOLAR_BODIES.forEach(x => {
+        const el = document.getElementById('qbtn-' + x.id);
+        if (el) {
+          el.className = x.id === id
+            ? 'px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-amber-400 text-slate-950 border-amber-300'
+            : 'px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-slate-800/90 text-indigo-100 border-indigo-400/25 hover:border-amber-400';
+        }
+      });
+
+      const badgeColor = b.type === '恆星' ? 'bg-amber-400/25 text-amber-300 border-amber-400/40' :
+                         b.type === '行星' ? 'bg-cyan-400/25 text-cyan-300 border-cyan-400/40' :
+                         'bg-purple-400/25 text-purple-200 border-purple-400/40';
+
+      const ringSvg = b.ring ? `<ellipse cx="50" cy="50" rx="44" ry="13" fill="none" stroke="#fde68a" stroke-width="5" opacity="0.75" transform="rotate(-15 50 50)"/>` : '';
+      const card = document.getElementById('solar-info-card');
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeColor}">${b.type}</span>
+            <button onclick="speakText('${b.name}，屬於${b.type}。${b.desc}', this)" class="px-2.5 py-1 rounded-lg bg-indigo-600/50 hover:bg-indigo-500/70 border border-indigo-300/40 text-xs font-bold text-amber-200">🔊 朗讀</button>
+          </div>
+          <div class="flex items-center gap-4 mb-3">
+            <svg class="w-20 h-20 shrink-0" viewBox="0 0 100 100">
+              ${ringSvg}
+              <circle cx="50" cy="50" r="28" fill="${b.color}"/>
+              <circle cx="40" cy="40" r="10" fill="#ffffff" opacity="0.22"/>
+            </svg>
+            <div>
+              <h3 class="text-2xl font-black text-white">${b.name}</h3>
+              <p class="text-xs text-indigo-200/80 mt-0.5">${b.type === '行星' ? '繞著太陽運行' : b.type === '衛星' ? '繞著地球運行' : '太陽系中心'}</p>
+            </div>
+          </div>
+          <p class="text-sm text-indigo-100 leading-relaxed">${b.desc}</p>
+        </div>
+        <div class="mt-4 pt-3 border-t border-indigo-400/20 text-xs text-indigo-300">
+          💡 提示：點擊畫布上的天體或下方按鈕皆可切換介紹！
+        </div>
+      `;
+    }
+
+    let solarBodyCoords = [];
+
+    function animateSolar() {
+      if (currentTab === 'tab-solar' && solarCanvas.width > 0) {
+        const dpr = window.devicePixelRatio || 1;
+        const w = solarCanvas.width / dpr;
+        const h = solarCanvas.height / dpr;
+        const cx = w / 2;
+        const cy = h / 2;
+        const scale = Math.min(w, h) / 400;
+
+        solarCtx.save();
+        solarCtx.scale(dpr, dpr);
+        solarCtx.clearRect(0, 0, w, h);
+
+        solarBodyCoords = [];
+        let earthPos = { x: cx, y: cy };
+
+        // 繪製軌道
+        SOLAR_BODIES.forEach(b => {
+          if (b.orbit > 0 && !b.parent) {
+            solarCtx.beginPath();
+            solarCtx.arc(cx, cy, b.orbit * scale, 0, Math.PI * 2);
+            solarCtx.strokeStyle = b.id === selectedBodyId ? 'rgba(251, 191, 36, 0.6)' : 'rgba(148, 163, 184, 0.2)';
+            solarCtx.lineWidth = b.id === selectedBodyId ? 1.8 : 1;
+            solarCtx.stroke();
+          }
+        });
+
+        // 繪製天體
+        SOLAR_BODIES.forEach(b => {
+          if (solarPlaying) solarAngles[b.id] += b.speed;
+          let x = cx, y = cy;
+          if (b.parent === 'earth') {
+            x = earthPos.x + Math.cos(solarAngles[b.id]) * b.orbit * scale;
+            y = earthPos.y + Math.sin(solarAngles[b.id]) * b.orbit * scale;
+          } else if (b.orbit > 0) {
+            x = cx + Math.cos(solarAngles[b.id]) * b.orbit * scale;
+            y = cy + Math.sin(solarAngles[b.id]) * b.orbit * scale;
+            if (b.id === 'earth') earthPos = { x, y };
+          }
+
+          const r = Math.max(3, b.radius * scale);
+          solarBodyCoords.push({ id: b.id, x, y, r: Math.max(r + 8, 14) });
+
+          if (b.id === 'sun') {
+            const g = solarCtx.createRadialGradient(x, y, r * 0.3, x, y, r * 1.9);
+            g.addColorStop(0, '#fef08a');
+            g.addColorStop(0.5, 'rgba(251, 191, 36, 0.5)');
+            g.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            solarCtx.fillStyle = g;
+            solarCtx.beginPath();
+            solarCtx.arc(x, y, r * 1.9, 0, Math.PI * 2);
+            solarCtx.fill();
+          }
+
+          if (b.ring) {
+            solarCtx.beginPath();
+            solarCtx.ellipse(x, y, r * 1.9, r * 0.65, -0.3, 0, Math.PI * 2);
+            solarCtx.strokeStyle = 'rgba(253, 230, 138, 0.75)';
+            solarCtx.lineWidth = 2.2 * scale;
+            solarCtx.stroke();
+          }
+
+          solarCtx.beginPath();
+          solarCtx.arc(x, y, r, 0, Math.PI * 2);
+          solarCtx.fillStyle = b.color;
+          solarCtx.fill();
+
+          if (b.id === selectedBodyId) {
+            solarCtx.beginPath();
+            solarCtx.arc(x, y, r + 4, 0, Math.PI * 2);
+            solarCtx.strokeStyle = '#fbbf24';
+            solarCtx.lineWidth = 2;
+            solarCtx.stroke();
+          }
+        });
+
+        solarCtx.restore();
+      }
+      requestAnimationFrame(animateSolar);
+    }
+
+    solarCanvas.addEventListener('click', (e) => {
+      const rect = solarCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      for (const c of solarBodyCoords) {
+        if (Math.hypot(mx - c.x, my - c.y) <= c.r) {
+          selectSolarBody(c.id);
+          break;
+        }
+      }
+    });
+
+    // 八大行星排排隊
+    const CORRECT_PLANETS = ['水星', '金星', '地球', '火星', '木星', '土星', '天王星', '海王星'];
+    let placedPlanets = [];
+
+    function initPlanetOrderGame() {
+      placedPlanets = [];
+      const msg = document.getElementById('planet-order-msg');
+      msg.classList.add('hidden');
+      renderPlanetSlots();
+      const shuffled = [...CORRECT_PLANETS].sort(() => Math.random() - 0.5);
+      const pool = document.getElementById('planet-pool');
+      pool.innerHTML = shuffled.map(p => `
+        <button onclick="pickPlanet('${p}', this)" class="planet-pick-btn px-3.5 py-2 rounded-xl bg-indigo-800/80 hover:bg-cyan-400 hover:text-slate-950 font-bold text-sm border border-indigo-400/35 transition">
+          ${p}
+        </button>
+      `).join('');
+    }
+
+    function renderPlanetSlots() {
+      const slots = document.getElementById('planet-slots');
+      slots.innerHTML = CORRECT_PLANETS.map((_, i) => {
+        const filled = placedPlanets[i];
+        return `
+          <div class="flex-1 h-14 rounded-xl border-2 ${filled ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-dashed border-indigo-400/40 bg-slate-900/60 text-indigo-300/60'} flex flex-col items-center justify-center text-xs font-bold">
+            <span class="text-[10px] opacity-75">第 ${i + 1} 軌</span>
+            <span>${filled || '？'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function pickPlanet(name, btn) {
+      const nextIdx = placedPlanets.length;
+      const msg = document.getElementById('planet-order-msg');
+      if (name === CORRECT_PLANETS[nextIdx]) {
+        placedPlanets.push(name);
+        btn.disabled = true;
+        btn.className = 'px-3.5 py-2 rounded-xl bg-slate-800/40 text-slate-500 font-bold text-sm border border-slate-700 cursor-not-allowed';
+        renderPlanetSlots();
+        if (placedPlanets.length === 8) {
+          msg.className = 'mt-4 p-3.5 rounded-xl text-sm font-bold text-center bg-emerald-500/20 border border-emerald-400/40 text-emerald-200';
+          msg.innerHTML = '🎉 太棒了！全部排列正確！快記住口訣：「<strong>水金地火，木土天海</strong>」喔！';
+        } else {
+          msg.classList.add('hidden');
+        }
+      } else {
+        msg.className = 'mt-4 p-3 rounded-xl text-sm font-bold text-center bg-rose-500/20 border border-rose-400/40 text-rose-200';
+        msg.textContent = `❌ 第 ${nextIdx + 1} 顆行星不是「${name}」喔！提示：口訣是「水金地火，木土天海」。`;
+      }
+    }
+
+    /* -----------------------------------------------------------
+       6. 分頁 4：四季星空與天文充電站
+    ----------------------------------------------------------- */
+    function switchStarSubTab(subId) {
+      stopSpeech();
+      document.querySelectorAll('.star-sub-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(subId).classList.remove('hidden');
+      document.querySelectorAll('.star-sub-btn').forEach(b => {
+        b.className = 'star-sub-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-800/80 text-indigo-100 border border-indigo-400/25 hover:bg-indigo-800/60 transition';
+      });
+      document.getElementById('btn-' + subId).className = 'star-sub-btn px-4 py-2 rounded-xl text-sm font-bold bg-purple-500 text-white shadow transition';
+      setTimeout(() => {
+        if (subId === 'sub-skymap') { resizeSkyCanvas(); drawSkyMap(); }
+        if (subId === 'sub-polaris') { resizePolarisCanvas(); }
+      }, 30);
+    }
+
+    // 四季星象儀資料
+    const SKY_DATA = {
+      spring: {
+        title: '春季星空（4月10日 晚間9時）',
+        summary: '<strong>春季代表星座：</strong>大熊座（北斗七星）、小熊座、牧夫座、室女座、獅子座。<br><strong>春季大三角：</strong>由 <strong>大角星</strong>（牧夫座）、<strong>角宿一</strong>（室女座）、<strong>五帝座一</strong>（獅子座）三顆亮星連線組成！',
+        speech: '春季星空代表星座有大熊座的北斗七星、小熊座、牧夫座、室女座與獅子座。春季大三角是由牧夫座的大角星、室女座的角宿一，以及獅子座的五帝座一所組成的三角形。',
+        stars: [
+          { name: '大角星', const: '牧夫座', mag: '-0.05等', x: 0.65, y: 0.40, bright: true },
+          { name: '角宿一', const: '室女座', mag: '1.0等 (藍白)', x: 0.62, y: 0.74, bright: true },
+          { name: '五帝座一', const: '獅子座', mag: '2.1等', x: 0.34, y: 0.56, bright: true },
+          { name: '軒轅十四', const: '獅子座', mag: '1.4等', x: 0.18, y: 0.54, bright: false },
+          { name: '北斗七星', const: '大熊座', mag: '春季高掛北方', x: 0.44, y: 0.22, bright: false },
+          { name: '北極星', const: '小熊座', mag: '2.0等', x: 0.52, y: 0.12, bright: false }
+        ],
+        asterism: [0, 1, 2],
+        asterismName: '春季大三角'
+      },
+      summer: {
+        title: '夏季星空（7月10日 晚間9時）',
+        summary: '<strong>夏季代表星座：</strong>天琴座、天鷹座、天鵝座、天蠍座、人馬座。<br><strong>夏季大三角：</strong>由 <strong>織女星</strong>（天琴座）、<strong>牛郎星／河鼓二</strong>（天鷹座）、<strong>天津四</strong>（天鵝座）組成！',
+        speech: '夏季星空代表星座有天琴座、天鷹座、天鵝座、天蠍座與人馬座。夏季大三角是由天琴座的織女星、天鷹座的牛郎星，以及天鵝座的天津四所組成。天蠍座還有一顆紅色的亮星心宿二。',
+        stars: [
+          { name: '織女星 (織女一)', const: '天琴座', mag: '0.0等 (白色)', x: 0.42, y: 0.30, bright: true },
+          { name: '牛郎星 (河鼓二)', const: '天鷹座', mag: '0.8等', x: 0.55, y: 0.62, bright: true },
+          { name: '天津四', const: '天鵝座', mag: '1.2等', x: 0.72, y: 0.32, bright: true },
+          { name: '心宿二', const: '天蠍座', mag: '1.0等 (紅色)', x: 0.26, y: 0.76, bright: false },
+          { name: '南斗六星', const: '人馬座', mag: '夏季南方', x: 0.45, y: 0.84, bright: false }
+        ],
+        asterism: [0, 1, 2],
+        asterismName: '夏季大三角'
+      },
+      autumn: {
+        title: '秋季星空（10月10日 晚間9時）',
+        summary: '<strong>秋季代表星座：</strong>飛馬座、仙女座、仙后座、仙王座、英仙座、鯨魚座。<br><strong>秋季四邊形：</strong>由飛馬座的三顆星與仙女座的一顆星組成，是辨認秋季星空的明顯指標！',
+        speech: '秋季星空亮星較少，代表星座有飛馬座、仙女座、仙后座、仙王座、英仙座與鯨魚座。其中由飛馬座與仙女座組成的秋季四邊形，是辨認秋季星空的重要指標。',
+        stars: [
+          { name: '室宿一', const: '飛馬座', mag: '2.5等', x: 0.38, y: 0.58, bright: true },
+          { name: '室宿二', const: '飛馬座', mag: '2.4等', x: 0.38, y: 0.36, bright: true },
+          { name: '壁宿二', const: '仙女座', mag: '2.1等', x: 0.60, y: 0.36, bright: true },
+          { name: '壁宿一', const: '飛馬座', mag: '2.8等', x: 0.60, y: 0.58, bright: true },
+          { name: '王良四', const: '仙后座 (W形)', mag: '2.2等', x: 0.52, y: 0.16, bright: false },
+          { name: '天船三', const: '英仙座', mag: '1.8等', x: 0.78, y: 0.26, bright: false },
+          { name: '土司空', const: '鯨魚座', mag: '2.0等', x: 0.48, y: 0.82, bright: false }
+        ],
+        asterism: [0, 1, 2, 3],
+        asterismName: '秋季四邊形'
+      },
+      winter: {
+        title: '冬季星空（1月10日 晚間9時）',
+        summary: '<strong>冬季代表星座：</strong>獵戶座、大犬座、小犬座、金牛座、雙子座、御夫座。<br><strong>冬季大三角：</strong>由 <strong>參宿四</strong>（獵戶座）、<strong>天狼星</strong>（大犬座，夜空最亮 -1.5等）、<strong>南河三</strong>（小犬座）組成！',
+        speech: '冬季星空非常璀璨，代表星座有獵戶座、大犬座、小犬座、金牛座、雙子座與御夫座。冬季大三角是由獵戶座的參宿四、大犬座的天狼星，以及小犬座的南河三組成，其中天狼星是夜空中最亮的恆星。',
+        stars: [
+          { name: '參宿四', const: '獵戶座', mag: '0.5等 (紅色)', x: 0.36, y: 0.42, bright: true },
+          { name: '天狼星', const: '大犬座', mag: '-1.5等 (夜空最亮)', x: 0.52, y: 0.76, bright: true },
+          { name: '南河三', const: '小犬座', mag: '0.4等', x: 0.68, y: 0.48, bright: true },
+          { name: '參宿七', const: '獵戶座', mag: '0.1等 (藍白)', x: 0.26, y: 0.66, bright: false },
+          { name: '畢宿五', const: '金牛座', mag: '0.9等', x: 0.20, y: 0.34, bright: false },
+          { name: '五車二', const: '御夫座', mag: '0.1等 (黃色)', x: 0.40, y: 0.16, bright: false }
+        ],
+        asterism: [0, 1, 2],
+        asterismName: '冬季大三角'
+      }
+    };
+
+    let currentSkySeason = 'spring';
+    const skyCanvas = document.getElementById('canvas-skymap');
+    const skyCtx = skyCanvas.getContext('2d');
+    let skyStarCoords = [];
+
+    function resizeSkyCanvas() {
+      const rect = skyCanvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        skyCanvas.width = rect.width * window.devicePixelRatio;
+        skyCanvas.height = rect.height * window.devicePixelRatio;
+      }
+    }
+
+    function setSkySeason(season) {
+      currentSkySeason = season;
+      document.querySelectorAll('.sky-season-btn').forEach(b => {
+        b.className = 'sky-season-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition';
+      });
+      document.getElementById('sky-' + season).className = 'sky-season-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-slate-950 transition';
+      document.getElementById('skymap-summary').innerHTML = SKY_DATA[season].summary;
+      document.getElementById('skymap-star-tooltip').innerHTML = `<span>💡 點擊 <strong>${SKY_DATA[season].title}</strong> 中發亮的星星，查看亮星名稱與所屬星座！</span>`;
+      drawSkyMap();
+    }
+
+    function speakCurrentSkySeason() {
+      speakText(SKY_DATA[currentSkySeason].speech);
+    }
+
+    function drawSkyMap() {
+      if (skyCanvas.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = skyCanvas.width / dpr;
+      const h = skyCanvas.height / dpr;
+      const data = SKY_DATA[currentSkySeason];
+      const showNames = document.getElementById('toggle-const-names').checked;
+      const showAsterism = document.getElementById('toggle-asterism').checked;
+
+      skyCtx.save();
+      skyCtx.scale(dpr, dpr);
+      skyCtx.clearRect(0, 0, w, h);
+
+      // 裝飾性微弱背景星
+      for (let i = 0; i < 65; i++) {
+        const bx = ((i * 97) % 100) / 100 * w;
+        const by = ((i * 53) % 100) / 100 * h;
+        skyCtx.fillStyle = 'rgba(203, 213, 225, 0.35)';
+        skyCtx.fillRect(bx, by, 1.5, 1.5);
+      }
+
+      // 輔助連線 (大三角 / 四邊形)
+      if (showAsterism) {
+        skyCtx.beginPath();
+        data.asterism.forEach((idx, i) => {
+          const st = data.stars[idx];
+          const x = st.x * w, y = st.y * h;
+          if (i === 0) skyCtx.moveTo(x, y);
+          else skyCtx.lineTo(x, y);
+        });
+        skyCtx.closePath();
+        skyCtx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        skyCtx.lineWidth = 2.5;
+        skyCtx.setLineDash([6, 4]);
+        skyCtx.stroke();
+        skyCtx.setLineDash([]);
+        skyCtx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+        skyCtx.fill();
+
+        // 標註大三角名稱
+        let avgX = 0, avgY = 0;
+        data.asterism.forEach(idx => { avgX += data.stars[idx].x * w; avgY += data.stars[idx].y * h; });
+        avgX /= data.asterism.length; avgY /= data.asterism.length;
+        skyCtx.fillStyle = '#fde047';
+        skyCtx.font = 'bold 13px "Noto Sans TC", sans-serif';
+        skyCtx.textAlign = 'center';
+        skyCtx.fillText(data.asterismName, avgX, avgY + 4);
+      }
+
+      // 繪製亮星
+      skyStarCoords = [];
+      data.stars.forEach(st => {
+        const x = st.x * w;
+        const y = st.y * h;
+        const r = st.bright ? 7 : 5;
+        skyStarCoords.push({ ...st, x, y, r: 18 });
+
+        const g = skyCtx.createRadialGradient(x, y, 1, x, y, r * 2.6);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.4, st.bright ? 'rgba(251, 191, 36, 0.8)' : 'rgba(56, 189, 248, 0.7)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        skyCtx.fillStyle = g;
+        skyCtx.beginPath();
+        skyCtx.arc(x, y, r * 2.6, 0, Math.PI * 2);
+        skyCtx.fill();
+
+        skyCtx.beginPath();
+        skyCtx.arc(x, y, r * 0.65, 0, Math.PI * 2);
+        skyCtx.fillStyle = '#ffffff';
+        skyCtx.fill();
+
+        if (showNames) {
+          skyCtx.fillStyle = st.bright ? '#fef08a' : '#bae6fd';
+          skyCtx.font = 'bold 12px "Noto Sans TC", sans-serif';
+          skyCtx.textAlign = 'center';
+          skyCtx.fillText(st.name, x, y - 13);
+          skyCtx.fillStyle = '#94a3b8';
+          skyCtx.font = '11px "Noto Sans TC", sans-serif';
+          skyCtx.fillText(`(${st.const})`, x, y + 20);
+        }
+      });
+
+      skyCtx.restore();
+    }
+
+    skyCanvas.addEventListener('click', (e) => {
+      const rect = skyCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      for (const st of skyStarCoords) {
+        if (Math.hypot(mx - st.x, my - st.y) <= st.r) {
+          document.getElementById('skymap-star-tooltip').innerHTML =
+            `<span>⭐ <strong class="text-amber-300">${st.name}</strong>｜所屬星座：<strong class="text-cyan-300">${st.const}</strong>｜亮度特徵：${st.mag}</span>`;
+          break;
+        }
+      }
+    });
+
+    // 北極星與星軌動畫
+    const polCanvas = document.getElementById('canvas-polaris');
+    const polCtx = polCanvas.getContext('2d');
+    let polarisMode = 'trails';
+    let polAngle = 0;
+
+    function resizePolarisCanvas() {
+      const rect = polCanvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        polCanvas.width = rect.width * window.devicePixelRatio;
+        polCanvas.height = rect.height * window.devicePixelRatio;
+      }
+    }
+
+    function setPolarisMode(mode) {
+      polarisMode = mode;
+      document.querySelectorAll('.pol-btn').forEach(b => {
+        b.className = 'pol-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition';
+      });
+      document.getElementById('pol-' + mode).className = 'pol-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-slate-950 transition';
+
+      const desc = document.getElementById('polaris-desc');
+      if (mode === 'trails') {
+        desc.innerHTML = '🌀 <strong>北方星軌現象：</strong>長時間觀察北方天空，會發現群星都繞著<strong>北極星（小熊座）</strong>逆時針旋轉，只有北極星幾乎固定在北方不動，因此古人常利用它來辨識北方！';
+      } else if (mode === 'dipper') {
+        desc.innerHTML = '🥄 <strong>用北斗七星（大熊座）找北極星（春夏適用）：</strong>找到像湯匙的北斗七星，將<strong>杓口兩顆星</strong>連線，往杓口方向延伸 <strong>5 倍</strong>距離，就能找到北極星！';
+      } else {
+        desc.innerHTML = '🇼 <strong>用仙后座（W形）找北極星（秋冬適用）：</strong>將仙后座 <strong>W 形兩側邊線</strong>往外延伸相交於一點，再把交點與<strong>中間那顆星</strong>連線，往開口方向延伸 <strong>5 倍</strong>距離，就能找到北極星！';
+      }
+    }
+
+    function animatePolaris() {
+      if (currentTab === 'tab-stars' && !document.getElementById('sub-polaris').classList.contains('hidden') && polCanvas.width > 0) {
+        const dpr = window.devicePixelRatio || 1;
+        const w = polCanvas.width / dpr;
+        const h = polCanvas.height / dpr;
+        const cx = w / 2;
+        const cy = h / 2;
+        const minDim = Math.min(w, h);
+
+        polCtx.save();
+        polCtx.scale(dpr, dpr);
+        polCtx.clearRect(0, 0, w, h);
+
+        if (polarisMode === 'trails') {
+          polAngle -= 0.008;
+          // 畫星軌圓弧
+          const radii = [0.14, 0.22, 0.30, 0.38, 0.44];
+          radii.forEach((rf, idx) => {
+            const r = minDim * rf;
+            polCtx.beginPath();
+            polCtx.arc(cx, cy, r, polAngle + idx, polAngle + idx + 1.8);
+            polCtx.strokeStyle = `rgba(125, 211, 252, ${0.35 + idx * 0.1})`;
+            polCtx.lineWidth = 2;
+            polCtx.stroke();
+
+            const sx = cx + Math.cos(polAngle + idx) * r;
+            const sy = cy + Math.sin(polAngle + idx) * r;
+            polCtx.beginPath();
+            polCtx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+            polCtx.fillStyle = '#ffffff';
+            polCtx.fill();
+          });
+        } else if (polarisMode === 'dipper') {
+          // 繪製北斗七星與 5 倍延伸線
+          const pts = [
+            [cx - 115, cy + 70], [cx - 85, cy + 48], [cx - 58, cy + 52],
+            [cx - 35, cy + 68], [cx - 32, cy + 98], [cx + 8, cy + 95], [cx + 4, cy + 62]
+          ];
+          polCtx.beginPath();
+          pts.forEach((p, i) => i === 0 ? polCtx.moveTo(p[0], p[1]) : polCtx.lineTo(p[0], p[1]));
+          polCtx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+          polCtx.lineWidth = 2;
+          polCtx.stroke();
+          pts.forEach(p => {
+            polCtx.beginPath(); polCtx.arc(p[0], p[1], 4.5, 0, Math.PI * 2);
+            polCtx.fillStyle = '#e0f2fe'; polCtx.fill();
+          });
+          // 延伸線
+          polCtx.beginPath();
+          polCtx.moveTo(pts[5][0], pts[5][1]);
+          polCtx.lineTo(cx, cy);
+          polCtx.strokeStyle = '#fbbf24';
+          polCtx.lineWidth = 2.5;
+          polCtx.setLineDash([6, 5]);
+          polCtx.stroke();
+          polCtx.setLineDash([]);
+          polCtx.fillStyle = '#fde047';
+          polCtx.font = 'bold 12px "Noto Sans TC", sans-serif';
+          polCtx.fillText('延伸 5 倍', cx + 18, cy + 40);
+          polCtx.fillStyle = '#7dd3fc';
+          polCtx.fillText('北斗七星（大熊座）', cx - 75, cy + 118);
+        } else {
+          // 繪製仙后座 W 形與延伸線
+          const wPts = [
+            [cx - 70, cy - 80], [cx - 35, cy - 52], [cx, cy - 72], [cx + 35, cy - 52], [cx + 70, cy - 80]
+          ];
+          const inter = [cx, cy - 115];
+          polCtx.beginPath();
+          wPts.forEach((p, i) => i === 0 ? polCtx.moveTo(p[0], p[1]) : polCtx.lineTo(p[0], p[1]));
+          polCtx.strokeStyle = 'rgba(192, 132, 252, 0.85)';
+          polCtx.lineWidth = 2.2;
+          polCtx.stroke();
+          wPts.forEach(p => {
+            polCtx.beginPath(); polCtx.arc(p[0], p[1], 4.5, 0, Math.PI * 2);
+            polCtx.fillStyle = '#f3e8ff'; polCtx.fill();
+          });
+          // 兩側延伸到交點
+          polCtx.strokeStyle = 'rgba(192, 132, 252, 0.45)';
+          polCtx.setLineDash([4, 4]);
+          polCtx.beginPath();
+          polCtx.moveTo(wPts[0][0], wPts[0][1]); polCtx.lineTo(inter[0], inter[1]);
+          polCtx.moveTo(wPts[4][0], wPts[4][1]); polCtx.lineTo(inter[0], inter[1]);
+          polCtx.stroke();
+          // 交點經中間星延伸 5 倍到北極星
+          polCtx.beginPath();
+          polCtx.moveTo(inter[0], inter[1]);
+          polCtx.lineTo(cx, cy);
+          polCtx.strokeStyle = '#fbbf24';
+          polCtx.lineWidth = 2.5;
+          polCtx.stroke();
+          polCtx.setLineDash([]);
+          polCtx.fillStyle = '#fde047';
+          polCtx.font = 'bold 12px "Noto Sans TC", sans-serif';
+          polCtx.fillText('延伸 5 倍', cx + 14, cy - 26);
+          polCtx.fillStyle = '#d8b4fe';
+          polCtx.fillText('仙后座 (W形)', cx - 38, cy - 92);
+        }
+
+        // 中央北極星
+        const pg = polCtx.createRadialGradient(cx, cy, 1, cx, cy, 16);
+        pg.addColorStop(0, '#ffffff');
+        pg.addColorStop(0.5, 'rgba(251, 191, 36, 0.8)');
+        pg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        polCtx.fillStyle = pg;
+        polCtx.beginPath(); polCtx.arc(cx, cy, 16, 0, Math.PI * 2); polCtx.fill();
+        polCtx.beginPath(); polCtx.arc(cx, cy, 5, 0, Math.PI * 2); polCtx.fillStyle = '#fff'; polCtx.fill();
+
+        polCtx.fillStyle = '#fef08a';
+        polCtx.font = 'bold 13px "Noto Sans TC", sans-serif';
+        polCtx.textAlign = 'center';
+        polCtx.fillText('★ 北極星（正北方）', cx, cy + 24);
+
+        polCtx.restore();
+      }
+      requestAnimationFrame(animatePolaris);
+    }
+
+    // 星星溫度與顏色光譜儀
+    function updateStarTemp(val) {
+      const t = parseInt(val, 10);
+      document.getElementById('star-temp-val').textContent = `${t.toLocaleString()} ℃`;
+      let color, glow, stage, stars, desc;
+      if (t < 4500) {
+        color = '#fca5a5'; glow = '#ef4444'; stage = '老年期（溫度較低）';
+        stars = '心宿二（天蠍座）、參宿四（獵戶座）';
+        desc = '表面溫度較低，發出紅橘色的光芒。';
+      } else if (t < 8500) {
+        color = '#fef08a'; glow = '#f59e0b'; stage = '壯年期（溫度中等）';
+        stars = '太陽、五車二（御夫座）';
+        desc = '表面溫度中等，發出溫暖的黃色光芒，我們的太陽就在這個階段！';
+      } else if (t < 15000) {
+        color = '#ffffff'; glow = '#bae6fd'; stage = '青壯期（溫度較高）';
+        stars = '天狼星（大犬座）、織女星（天琴座）';
+        desc = '表面溫度較高，發出明亮耀眼的白色光芒。';
+      } else {
+        color = '#e0f2fe'; glow = '#38bdf8'; stage = '幼年期（溫度最高）';
+        stars = '角宿一（室女座）、參宿七（獵戶座）';
+        desc = '表面溫度極高，發出熾熱的藍白色光芒。';
+      }
+      document.getElementById('star-core').setAttribute('fill', color);
+      document.getElementById('glow-stop-2').setAttribute('stop-color', color);
+      document.getElementById('glow-stop-3').setAttribute('stop-color', glow);
+      document.getElementById('star-temp-info').innerHTML = `
+        <p><strong class="text-amber-300">恆星階段：</strong>${stage}</p>
+        <p><strong class="text-cyan-300">代表恆星：</strong>${stars}</p>
+        <p class="text-indigo-200">${desc}</p>
+      `;
+    }
+
+    // 秋季星空神話小劇場 (4 幕)
+    const MYTH_ACTS = [
+      {
+        tags: '👑 仙后座・仙女座',
+        title: '第 1 幕：驕傲的王后惹怒海神',
+        text: '衣索比亞的王后「卡西歐佩亞（仙后座）」非常驕傲，到處誇耀自己的女兒「安朵美達（仙女座）」比海神的女兒還要美麗。這番話惹怒了海神波塞頓，決定懲罰這個王國！',
+        svg: `<svg viewBox="0 0 280 180" class="w-full h-full"><rect width="280" height="180" fill="#070d24" rx="12"/><circle cx="70" cy="45" r="2.5" fill="#fde047"/><circle cx="220" cy="35" r="2" fill="#fff"/><path d="M55 95 L75 65 L95 85 L115 65 L135 95 Z" fill="#fbbf24" opacity="0.85"/><text x="95" y="122" fill="#fde68a" font-size="13" text-anchor="middle" font-weight="bold">👑 仙后座</text><path d="M170 130 Q200 100 230 130 T270 130" stroke="#38bdf8" stroke-width="4" fill="none"/><text x="215" y="95" fill="#7dd3fc" font-size="13" text-anchor="middle" font-weight="bold">🔱 海神震怒</text></svg>`
+      },
+      {
+        tags: '🐋 鯨魚座・仙王座',
+        title: '第 2 幕：鯨魚怪肆虐與獻祭公主',
+        text: '海神派出一隻可怕的「鯨魚怪刻托（鯨魚座）」不斷襲擊海岸。國王「克甫斯（仙王座）」為了拯救子民，只好忍痛聽從神諭，將心愛的安朵美達公主鎖在海邊的岩石上獻祭。',
+        svg: `<svg viewBox="0 0 280 180" class="w-full h-full"><rect width="280" height="180" fill="#070d24" rx="12"/><path d="M20 140 Q90 120 150 140 T260 140 L260 175 L20 175 Z" fill="#1e3a8a" opacity="0.65"/><path d="M40 135 L65 85 L95 135 Z" fill="#475569"/><text x="68" y="75" fill="#f9a8d4" font-size="12" text-anchor="middle" font-weight="bold">👸 安朵美達</text><ellipse cx="195" cy="115" rx="45" ry="22" fill="#334155" stroke="#38bdf8" stroke-width="2"/><circle cx="170" cy="110" r="3" fill="#f43f5e"/><text x="195" y="158" fill="#7dd3fc" font-size="12" text-anchor="middle" font-weight="bold">🐋 鯨魚怪</text></svg>`
+      },
+      {
+        tags: '⚔️ 英仙座・飛馬座',
+        title: '第 3 幕：英雄珀修斯與飛馬誕生',
+        text: '就在同一時間，勇敢的英雄「珀修斯（英仙座）」成功斬殺了會讓人石化的蛇髮女妖梅杜莎，並從梅杜莎的血中誕生了潔白神駿的「飛馬珀伽斯（飛馬座）」！',
+        svg: `<svg viewBox="0 0 280 180" class="w-full h-full"><rect width="280" height="180" fill="#070d24" rx="12"/><path d="M70 115 L110 70 L125 85 L85 130 Z" fill="#fbbf24"/><text x="95" y="55" fill="#fde047" font-size="13" text-anchor="middle" font-weight="bold">⚔️ 英雄珀修斯</text><path d="M150 95 Q185 55 225 75 Q205 105 170 110 Z" fill="#e0f2fe" opacity="0.9"/><text x="195" y="135" fill="#bae6fd" font-size="13" text-anchor="middle" font-weight="bold">🪽 飛馬誕生</text></svg>`
+      },
+      {
+        tags: '🌟 秋季王族大團圓',
+        title: '第 4 幕：石化海怪，英雄救美！',
+        text: '珀修斯騎著飛馬經過海邊，看見危在旦夕的安朵美達，立刻拿出梅杜莎的頭，瞬間將鯨魚怪變成石頭！成功救出公主後，這段故事也化作秋季夜空中的王族星座流傳至今。',
+        svg: `<svg viewBox="0 0 280 180" class="w-full h-full"><rect width="280" height="180" fill="#070d24" rx="12"/><circle cx="140" cy="70" r="34" fill="#fbbf24" opacity="0.2"/><text x="140" y="78" fill="#fef08a" font-size="24" text-anchor="middle">✨⚔️👸✨</text><text x="140" y="125" fill="#e2e8f0" font-size="13" text-anchor="middle" font-weight="bold">成功救出安朵美達！</text><text x="140" y="148" fill="#a78bfa" font-size="11" text-anchor="middle">仙王・仙后・仙女・英仙・飛馬・鯨魚</text></svg>`
+      }
+    ];
+    let currentMythIdx = 0;
+
+    function renderMythAct() {
+      const act = MYTH_ACTS[currentMythIdx];
+      document.getElementById('myth-act-badge').textContent = `第 ${currentMythIdx + 1} 幕 / 共 4 幕`;
+      document.getElementById('myth-const-tags').textContent = act.tags;
+      document.getElementById('myth-title').textContent = act.title;
+      document.getElementById('myth-text').textContent = act.text;
+      document.getElementById('myth-svg-box').innerHTML = act.svg;
+      document.getElementById('myth-dots').innerHTML = MYTH_ACTS.map((_, i) =>
+        `<span class="w-2.5 h-2.5 rounded-full ${i === currentMythIdx ? 'bg-amber-400' : 'bg-slate-600'}"></span>`
+      ).join('');
+    }
+
+    function changeMythAct(delta) {
+      stopSpeech();
+      currentMythIdx = (currentMythIdx + delta + MYTH_ACTS.length) % MYTH_ACTS.length;
+      renderMythAct();
+    }
+
+    function speakMythAct() {
+      const act = MYTH_ACTS[currentMythIdx];
+      speakText(`${act.title}。${act.text}`);
+    }
+
+    /* -----------------------------------------------------------
+       7. 分頁 5：易錯翻翻卡 ＋ 彈性隨堂測驗
+    ----------------------------------------------------------- */
+    const FLIP_CARDS = [
+      { q: '北極星是夜空中最亮的星嗎？', a: '❌ 錯！夜空最亮的恆星是大犬座的「天狼星（-1.5等）」，北極星約 2 等，只是位置在北方幾乎不動。' },
+      { q: '「光年」是時間單位還是距離單位？', a: '📏 距離單位！指光連續移動一年所走的距離，不是時間單位喔！' },
+      { q: '太陽每天都從正東方升起、正西方落下嗎？', a: '❌ 錯！只有春分和秋分在正東正西；夏至在東偏北升起，冬至在東偏南升起。' },
+      { q: '月球不會發光發熱，所以月球是行星嗎？', a: '❌ 錯！月球繞著地球運行，是地球的「衛星」，不是行星。' },
+      { q: '星座是天上星星之間真實存在的線條嗎？', a: '❌ 錯！星座是古人發揮想像力，用「假想線條」把星星連起來的圖案。' },
+      { q: '同一地點晚上 9 點，四季看到的星空都一樣嗎？', a: '❌ 錯！隨著季節改變，同一個時間看到的星星與代表星座都不一樣。' },
+      { q: '臺灣夏至中午 12 時太陽高度角最大，還是冬至最大？', a: '☀️ 夏至最大！夏至中午太陽高度角最大，所以標竿影子最短。' },
+      { q: '距離地球最近的兩顆行星是哪兩顆？', a: '🪐 金星和火星！記憶口訣：水、金、「地」、火，地球兩旁就是金星和火星。' }
+    ];
+
+    function initFlipCards() {
+      const grid = document.getElementById('flip-cards-grid');
+      grid.innerHTML = FLIP_CARDS.map((c, i) => `
+        <div class="flip-card h-44" onclick="this.classList.toggle('flipped')">
+          <div class="flip-card-inner">
+            <div class="flip-card-front bg-slate-900/90 border border-indigo-400/35 hover:border-amber-400/70 transition">
+              <span class="text-[11px] font-bold text-amber-300 mb-1.5">陷阱題 #${i + 1}（點擊翻面）</span>
+              <p class="text-sm font-bold text-white leading-snug">${c.q}</p>
+            </div>
+            <div class="flip-card-back bg-indigo-950/95 border border-emerald-400/50">
+              <span class="text-[11px] font-bold text-emerald-300 mb-1">💡 正確觀念</span>
+              <p class="text-xs sm:text-sm text-indigo-100 leading-relaxed">${c.a}</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 20 題完整題庫（選項長度均衡）
+    const QUIZ_BANK = [
+      // 活動 1 (7題)
+      { scope: 'act1', tag: '活動 1：太陽與四季', q: '在臺灣，一年當中哪一天中午 12 時的太陽高度角最大？', options: ['春分這一天', '夏至這一天', '秋分這一天', '冬至這一天'], ans: '夏至這一天', exp: '夏至太陽直射北回歸線，臺灣中午 12 時的太陽高度角最大，影子最短。' },
+      { scope: 'act1', tag: '活動 1：太陽與四季', q: '關於「春分」和「秋分」的敘述，哪一項是正確的？', options: ['日出正東且晝夜等長', '日出東偏北且晝長夜短', '日出東偏南且晝短夜長', '日出正北且影子最短'], ans: '日出正東且晝夜等長', exp: '春分與秋分太陽直射赤道，日出正東、日落正西，白天與黑夜一樣長。' },
+      { scope: 'act1', tag: '活動 1：太陽與四季', q: '從春分到夏至這段期間，臺灣中午 12 時的太陽高度角會如何變化？', options: ['會逐漸變大', '會逐漸變小', '完全不改變', '先變小再大'], ans: '會逐漸變大', exp: '從春分到夏至，太陽高度角會一天比一天大，直到夏至達到最大。' },
+      { scope: 'act1', tag: '活動 1：太陽與四季', q: '在冬至這一天，太陽會從哪一個方位升起？', options: ['東偏北方位', '正東方位置', '東偏南方位', '正南方位置'], ans: '東偏南方位', exp: '冬至太陽直射南回歸線，日出在東偏南、日落在西偏南。' },
+      { scope: 'act1', tag: '活動 1：太陽與四季', q: '如果上午觀察到太陽在東南方，直立標竿的影子會指向哪個方位？', options: ['指向東南方', '指向東北方', '指向西南方', '指向西北方'], ans: '指向西北方', exp: '太陽方位與影子方位永遠相反，太陽在東南，影子就在西北。' },
+      { scope: 'act1', tag: '活動 1：太陽與四季', q: '【是非題】太陽高度角越大時，直立標竿在地面上形成的影子會越長。', options: ['⭕ 正確', '❌ 錯誤'], ans: '❌ 錯誤', exp: '太陽高度角越大，陽光越接近垂直照射，標竿的影子會越短。' },
+      { scope: 'act1', tag: '活動 1：太陽與四季', q: '古人制定「二十四節氣」主要是依據什麼自然現象？', options: ['月球盈虧變化', '太陽位置變化', '潮汐漲退時間', '行星公轉速度'], ans: '太陽位置變化', exp: '二十四節氣是古人觀察太陽位置與季節變化所制定，方便農民耕作。' },
+
+      // 活動 2 (6題)
+      { scope: 'act2', tag: '活動 2：太陽系家族', q: '太陽系中，哪一個天體本身會自己發光發熱，屬於「恆星」？', options: ['耀眼的太陽', '美麗的地球', '明亮的月球', '巨大的木星'], ans: '耀眼的太陽', exp: '太陽是太陽系中唯一會自己發光發熱的恆星。' },
+      { scope: 'act2', tag: '活動 2：太陽系家族', q: '依照距離太陽「由近到遠」排列，地球是第幾顆行星？', options: ['第一顆行星', '第二顆行星', '第三顆行星', '第四顆行星'], ans: '第三顆行星', exp: '口訣「水金地火，木土天海」，地球排在第 3 顆。' },
+      { scope: 'act2', tag: '活動 2：太陽系家族', q: '下列哪兩顆行星是距離地球最近的鄰居？', options: ['水星與金星', '金星與火星', '火星與木星', '木星與土星'], ans: '金星與火星', exp: '地球位於第 3 軌，兩旁是第 2 軌的金星與第 4 軌的火星。' },
+      { scope: 'act2', tag: '活動 2：太陽系家族', q: '月球繞著地球運行且本身不會發光，月球屬於哪一種天體？', options: ['屬於恆星類', '屬於行星類', '屬於衛星類', '屬於彗星類'], ans: '屬於衛星類', exp: '繞著行星運行的天體稱為衛星，月球是地球的天然衛星。' },
+      { scope: 'act2', tag: '活動 2：太陽系家族', q: '太陽系八大行星中，距離太陽最遠的是哪一顆行星？', options: ['巨大的木星', '有環的土星', '淡藍天王星', '深藍海王星'], ans: '深藍海王星', exp: '口訣「水金地火，木土天海」，最遠的是海王星。' },
+      { scope: 'act2', tag: '活動 2：太陽系家族', q: '【是非題】土星擁有非常明顯的光環，是太陽系中距離太陽最近的行星。', options: ['⭕ 正確', '❌ 錯誤'], ans: '❌ 錯誤', exp: '土星確實有明顯光環，但距離太陽最近的行星是水星。' },
+
+      // 活動 3 (7題)
+      { scope: 'act3', tag: '活動 3：四季星空', q: '夜晚在戶外迷路時，可以利用哪一顆幾乎固定不動的星來辨識北方？', options: ['大犬座天狼星', '小熊座北極星', '天琴座織女星', '獵戶座參宿四'], ans: '小熊座北極星', exp: '北極星位於小熊座，在北方天空幾乎固定不動，適合辨識北方。' },
+      { scope: 'act3', tag: '活動 3：四季星空', q: '下列哪三顆亮星連線起來，組成了著名的「夏季大三角」？', options: ['織女、牛郎、天津四', '大角、角宿一、五帝座', '參宿四、天狼、南河三', '北極星、心宿二、五車二'], ans: '織女、牛郎、天津四', exp: '夏季大三角由天琴座織女星、天鷹座牛郎星與天鵝座天津四組成。' },
+      { scope: 'act3', tag: '活動 3：四季星空', q: '「冬季大三角」中，哪一顆星是夜空中最亮的恆星（-1.5等）？', options: ['獵戶座參宿四', '大犬座天狼星', '小犬座南河三', '小熊座北極星'], ans: '大犬座天狼星', exp: '大犬座的天狼星亮度達 -1.5 等，是夜空中最亮的恆星。' },
+      { scope: 'act3', tag: '活動 3：四季星空', q: '秋冬季節可以利用哪一個呈現「W 形」的星座來尋找北極星？', options: ['天蠍座星座', '仙后座星座', '獵戶座星座', '獅子座星座'], ans: '仙后座星座', exp: '秋冬可用呈現 W 形的仙后座延伸 5 倍距離找到北極星。' },
+      { scope: 'act3', tag: '活動 3：四季星空', q: '關於星星的顏色與表面溫度，下列哪一種顏色的星星表面溫度最高？', options: ['偏紅色的星', '偏黃色的星', '偏白色的星', '藍白色的星'], ans: '藍白色的星', exp: '星星表面溫度由高到低為：藍白色 ＞ 白色 ＞ 黃色 ＞ 紅色。' },
+      { scope: 'act3', tag: '活動 3：四季星空', q: '天文學中常聽到的「光年」，是用來表示什麼的單位？', options: ['表示距離單位', '表示時間單位', '表示亮度單位', '表示溫度單位'], ans: '表示距離單位', exp: '光年是光在宇宙中連續移動一年的「距離」單位，不是時間單位。' },
+      { scope: 'act3', tag: '活動 3：四季星空', q: '【是非題】星等數值越大，代表這顆星星看起來越明亮。', options: ['⭕ 正確', '❌ 錯誤'], ans: '❌ 錯誤', exp: '星等數值越「小」才越亮喔！例如 -1.5 等的天狼星比 2 等的北極星亮很多。' }
+    ];
+
+    let quizScope = 'all';
+    let quizCount = 5;
+    let activeQuestions = [];
+    let wrongQuestions = [];
+    let qIndex = 0;
+    let qScore = 0;
+    let currentShuffledOpts = [];
+
+    function selectQuizScope(scope) {
+      quizScope = scope;
+      document.querySelectorAll('.scope-btn').forEach(b => {
+        b.className = 'scope-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition';
+      });
+      document.getElementById('scope-' + scope).className = 'scope-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-slate-950 transition';
+    }
+
+    function selectQuizCount(cnt) {
+      quizCount = cnt;
+      document.querySelectorAll('.count-btn').forEach(b => {
+        b.className = 'count-btn py-3 px-3 rounded-xl text-sm font-bold bg-slate-800 text-indigo-100 border border-indigo-400/25 transition';
+      });
+      document.getElementById('count-' + cnt).className = 'count-btn py-3 px-3 rounded-xl text-sm font-bold bg-cyan-400 text-slate-950 transition';
+    }
+
+    function startQuiz(customList = null) {
+      stopSpeech();
+      if (customList) {
+        activeQuestions = [...customList].sort(() => Math.random() - 0.5);
+      } else {
+        const pool = quizScope === 'all' ? QUIZ_BANK : QUIZ_BANK.filter(x => x.scope === quizScope);
+        activeQuestions = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(quizCount, pool.length));
+      }
+      wrongQuestions = [];
+      qIndex = 0;
+      qScore = 0;
+      document.getElementById('quiz-setup').classList.add('hidden');
+      document.getElementById('quiz-summary').classList.add('hidden');
+      document.getElementById('quiz-active').classList.remove('hidden');
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const q = activeQuestions[qIndex];
+      const total = activeQuestions.length;
+      document.getElementById('quiz-progress-text').textContent = `第 ${qIndex + 1} / ${total} 題`;
+      document.getElementById('quiz-tag-badge').textContent = q.tag;
+      document.getElementById('quiz-progress-bar').style.width = `${((qIndex + 1) / total) * 100}%`;
+      document.getElementById('quiz-question-text').textContent = q.q;
+      document.getElementById('quiz-explanation').classList.add('hidden');
+
+      // 隨機打亂選項（是非題維持順序）
+      currentShuffledOpts = q.options.length === 2 ? [...q.options] : [...q.options].sort(() => Math.random() - 0.5);
+      const optBox = document.getElementById('quiz-options');
+      optBox.innerHTML = currentShuffledOpts.map((opt, idx) => `
+        <button onclick="answerQuiz(${idx}, this)" class="quiz-opt-btn text-left p-3.5 rounded-xl bg-slate-800/90 hover:bg-indigo-700/70 border border-indigo-400/30 font-bold text-sm sm:text-base text-indigo-100 transition">
+          ${opt}
+        </button>
+      `).join('');
+    }
+
+    function answerQuiz(optIdx, btnEl) {
+      const q = activeQuestions[qIndex];
+      const chosen = currentShuffledOpts[optIdx];
+      const isCorrect = chosen === q.ans;
+
+      document.querySelectorAll('.quiz-opt-btn').forEach((b, i) => {
+        b.disabled = true;
+        if (currentShuffledOpts[i] === q.ans) {
+          b.className = 'quiz-opt-btn text-left p-3.5 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 font-bold text-sm sm:text-base text-emerald-200';
+        } else if (i === optIdx && !isCorrect) {
+          b.className = 'quiz-opt-btn text-left p-3.5 rounded-xl bg-rose-500/25 border-2 border-rose-400 font-bold text-sm sm:text-base text-rose-200';
+        } else {
+          b.className = 'quiz-opt-btn text-left p-3.5 rounded-xl bg-slate-900/50 border border-slate-700 font-bold text-sm sm:text-base text-slate-500';
+        }
+      });
+
+      const expBox = document.getElementById('quiz-explanation');
+      expBox.classList.remove('hidden');
+      if (isCorrect) {
+        qScore++;
+        expBox.className = 'p-4 rounded-xl border bg-emerald-950/60 border-emerald-400/40 text-sm leading-relaxed space-y-2';
+        document.getElementById('quiz-result-label').innerHTML = '<span class="text-emerald-300">✅ 答對了！太棒了！</span>';
+      } else {
+        wrongQuestions.push(q);
+        expBox.className = 'p-4 rounded-xl border bg-rose-950/60 border-rose-400/40 text-sm leading-relaxed space-y-2';
+        document.getElementById('quiz-result-label').innerHTML = `<span class="text-rose-300">❌ 答錯囉！正確答案：${q.ans}</span>`;
+      }
+      document.getElementById('quiz-exp-text').textContent = q.exp;
+      document.getElementById('btn-quiz-next').textContent = qIndex === activeQuestions.length - 1 ? '查看成績 🏆' : '下一題 →';
+    }
+
+    function nextQuizQuestion() {
+      stopSpeech();
+      qIndex++;
+      if (qIndex < activeQuestions.length) {
+        renderQuizQuestion();
+      } else {
+        showQuizSummary();
+      }
+    }
+
+    function showQuizSummary() {
+      document.getElementById('quiz-active').classList.add('hidden');
+      document.getElementById('quiz-summary').classList.remove('hidden');
+      const total = activeQuestions.length;
+      const pct = Math.round((qScore / total) * 100);
+      document.getElementById('quiz-medal').textContent = pct === 100 ? '👑' : pct >= 80 ? '🏆' : pct >= 60 ? '🌟' : '🔭';
+      document.getElementById('quiz-score-title').textContent = `得分：${pct} 分（答對 ${qScore} / ${total} 題）`;
+      document.getElementById('quiz-score-subtitle').textContent =
+        pct === 100 ? '滿分過關！你已經是小小天文專家囉！' :
+        pct >= 80 ? '表現非常優秀！再複習一下錯題就完美了！' :
+        '不錯的開始！可以點下方重練錯題，加強觀念喔！';
+
+      const retryBtn = document.getElementById('btn-retry-wrong');
+      if (wrongQuestions.length > 0) {
+        retryBtn.classList.remove('hidden');
+        retryBtn.textContent = `🔁 只重練錯題（${wrongQuestions.length} 題）`;
+      } else {
+        retryBtn.classList.add('hidden');
+      }
+    }
+
+    function retryWrongQuestions() {
+      startQuiz(wrongQuestions);
+    }
+
+    function resetQuizToSetup() {
+      stopSpeech();
+      document.getElementById('quiz-active').classList.add('hidden');
+      document.getElementById('quiz-summary').classList.add('hidden');
+      document.getElementById('quiz-setup').classList.remove('hidden');
+    }
+
+    function speakCurrentQuizQuestion() {
+      const q = activeQuestions[qIndex];
+      if (q) speakText(q.q);
+    }
+
+    function speakCurrentQuizExp() {
+      const q = activeQuestions[qIndex];
+      if (q) speakText(`正確答案是${q.ans}。${q.exp}`);
+    }
+
+    /* -----------------------------------------------------------
+       8. 初始化與視窗縮放監聽
+    ----------------------------------------------------------- */
+    window.addEventListener('resize', () => {
+      initBgStars();
+      if (currentTab === 'tab-sun') { resizeSunCanvases(); drawSunSim(); }
+      if (currentTab === 'tab-solar') { resizeSolarCanvas(); }
+      if (currentTab === 'tab-stars') { resizeSkyCanvas(); drawSkyMap(); resizePolarisCanvas(); }
+    });
+
+    window.onload = function () {
+      initBgStars();
+      animateBgStars();
+
+      // 初始化各模組資料
+      renderSunChallenge();
+      initSolarQuickBtns();
+      initPlanetOrderGame();
+      setSkySeason('spring');
+      setPolarisMode('trails');
+      updateStarTemp(6000);
+      renderMythAct();
+      initFlipCards();
+
+      // 啟動太陽系與北極星動畫迴圈
+      animateSolar();
+      animatePolaris();
+    };
+  </script>
+</body>
+</html>
